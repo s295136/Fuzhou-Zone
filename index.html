@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>浮洲容積模擬</title>
-<meta name="claude:search" content="板橋浮洲地區都市計畫的 3D 容積量體模擬地圖，以 OpenStreetMap 道路、水系與現況建物為底圖。依分區的建蔽率、容積率與各項容積獎勵，把每個街廓推算成立體建築量體，可用滑桿調整獎勵比例並點擊街廓查看樓層與推估戶數。類似都市計畫量體模型、容積試算器或 3D 分區地圖。">
+<meta name="claude:search" content="板橋浮洲地區都市計畫的 3D 容積量體模擬地圖，以 OpenStreetMap 道路、水系與現況建物為底圖，並標示規劃中的泰山板橋輕軌路線。依分區的建蔽率、容積率與各項容積獎勵，把每個街廓推算成立體建築量體，可用滑桿調整獎勵比例並點擊街廓查看樓層與推估戶數。類似都市計畫量體模型、容積試算器或 3D 分區地圖。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <style>
@@ -101,6 +101,8 @@ button,input,select{font:inherit;color:inherit}
    <label class="chk"><input type="checkbox" id="zg" checked>分區底色</label>
    <label class="chk"><input type="checkbox" id="bo" checked>計畫區外現況建物（OSM）</label>
    <label class="chk"><input type="checkbox" id="bi">計畫區內現況建物（OSM，對照用）</label>
+   <label class="chk"><input type="checkbox" id="lrt" checked>泰山板橋輕軌（規劃中）</label>
+   <label class="chk"><input type="checkbox" id="anim" checked>輕軌列車動畫</label>
 
    <h3>量體假設</h3>
    <div class="row"><label for="cov">建蔽實現率</label><output id="covO"></output><input type="range" id="cov" min="30" max="100" step="5" value="50"><small>實際建築面積占法定建蔽率的比例。高樓住宅通常 50–65%。</small></div>
@@ -164,6 +166,8 @@ button,input,select{font:inherit;color:inherit}
   <li>車站專用區的強度在計畫書中沒有明列，暫以建蔽率 70%、容積率 200% 推定。</li>
   <li>塔樓配置：在街廓退縮 4–6m 後排入板狀或方形塔樓，依建蔽實現率決定棟數與樓層；退縮、棟距、日照與停車都沒有逐一檢討。</li>
   <li>底圖與現況建物：OpenStreetMap（2026 年 12 月擷取，© OpenStreetMap contributors，ODbL）。約 1/6 的建物有標註樓層；未標註者一律以約 10 公尺示意，不代表實際高度。</li>
+  <li>泰山板橋輕軌：全長約 10.38 公里、14 站，目前仍在可行性研究階段，尚未核定。浮洲段依細部計畫書「泰板輕軌行經 2-4 號道路（全線）、2-7 號道路（鐵路至 2-4 號道路）」的文字，沿道路用地中心線繪製（實線）；跨越湳仔溝到亞東醫院站、以及往北跨越鐵路的路段沒有公開圖資，以虛線示意。F22 的站位也是示意。</li>
+  <li>列車動畫：車頭加 5 節車廂、約 42 公尺長（地圖拉遠時會放大顯示，以免看不到），依示意時刻表在各站停靠；行駛速度約為實際的六倍，只用來呈現路線與街廓的關係，不代表營運班距。</li>
   <li>推估銷售面積＝容積樓地板 × 銷容比；戶數＝銷售面積 ÷ 每戶坪數。兩個係數都是可調的市場假設。</li>
  </ol>
  <p class="src">主要依據：變更板橋（浮洲地區）細部計畫專案通盤檢討（第一階段）書，112 年 12 月 21 日起實施；變更新北市捷運及鐵路場站周邊地區細部計畫土地使用分區管制要點（第三階段），115 年 5 月 20 日。</p>
@@ -188,9 +192,14 @@ const RULES={
 };
 const GROUND={road:[70,76,86],water:[61,127,181],green:[95,158,90],res:[217,118,74],com:[210,60,67],ind:[150,130,110],pub:[143,163,184]};
 function gcat(z){if(/道路|園道|鐵路/.test(z))return'road';if(/河川/.test(z))return'water';if(/公園|兒童|廣場/.test(z))return'green';const r=RULES[z];if(r&&!r.pub)return r.kind;return'pub'}
-const S={};const ids=['cov','maxF','flH','tod','lab','tdr','cd','ur','sr','unit','todOn','reUR','reDon','incAff','sim','zg','bo','bi'];
+const S={};const ids=['cov','maxF','flH','tod','lab','tdr','cd','ur','sr','unit','todOn','reUR','reDon','incAff','sim','zg','bo','bi','lrt','anim'];
 const fmt=(v,d=0)=>v.toLocaleString('zh-TW',{maximumFractionDigits:d,minimumFractionDigits:d});
 const PING=0.3025;
+const LRT={
+ solid:[[121.44475,25.00395],[121.444645,25.0037],[121.444377,25.0031],[121.444109,25.0025],[121.4441,25.00225],[121.446,25.00162],[121.447,25.00132],[121.448,25.000984],[121.449,25.000649],[121.45,25.00031]],
+ dash:[[[121.45,25.00031],[121.4512,24.99935],[121.45205,24.9984],[121.4527,24.9972],[121.4533,24.9962]],[[121.44475,25.00395],[121.4449,25.0047],[121.4446,25.0058]]],
+ st:[{id:'F21',n:'F21 浮洲',t:'轉乘臺鐵浮洲站',c:[121.44468,25.00375]},{id:'F22',n:'F22',t:'站位示意',c:[121.4472,25.00126]},{id:'F23',n:'F23 亞東醫院',t:'轉乘板南線',c:[121.45205,24.9984]}]};
+let BASE=[],raf=0;
 let D=null,OSM=null,mode='zone',sel=null,deckgl=null;
 function read(){for(const i of ids){const e=$(i);S[i]=e.type==='checkbox'?e.checked:+e.value}
  $('covO').textContent=S.cov+'%';$('maxFO').textContent=S.maxF+' 層';$('flHO').textContent=S.flH.toFixed(1)+' m';
@@ -268,13 +277,85 @@ function render(){
   new deck.SolidPolygonLayer({id:'vol',data:vols,extruded:true,pickable:true,getPolygon:d=>d.poly,getElevation:d=>d.h,
    getFillColor:d=>{const c=CALC.get(d.p.id);const col=volCol(d.p,c);return sel&&sel!==d.p.id?[...col,120]:[...col,250]},
    material:{ambient:.45,diffuse:.6,shininess:24,specularColor:[60,60,60]},updateTriggers:{getFillColor:[mode,sel,S.cov,S.maxF]}}),
+  ...(S.lrt?[
+  new deck.PathLayer({id:'lrt',data:[{p:LRT.solid}],getPath:d=>d.p.map(q=>[q[0],q[1],.4]),getWidth:3.2,widthUnits:'meters',widthMinPixels:2.5,getColor:dk?[229,0,127,190]:[176,16,100,200],capRounded:true,jointRounded:true,pickable:true,updateTriggers:{getColor:dk}}),
+  new deck.PathLayer({id:'lrtd',data:LRT.dash.map(p=>({p})),getPath:d=>d.p,getWidth:5,widthUnits:'meters',widthMinPixels:3,getColor:[229,0,127,200],getDashArray:[2,1.5],dashJustified:true,extensions:[new deck.PathStyleExtension({dash:true})],pickable:true}),
+  new deck.ScatterplotLayer({id:'lrts',data:LRT.st,getPosition:d=>d.c,getRadius:6,radiusUnits:'pixels',getFillColor:bgc,getLineColor:[229,0,127],stroked:true,lineWidthMinPixels:3,pickable:true,parameters:{depthTest:false}}),
+  new deck.TextLayer({id:'lrtl',data:LRT.st,getPosition:d=>[...d.c,6],getText:d=>d.n,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:13,getColor:dk?[255,90,180]:[200,0,110],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},getPixelOffset:[12,0],getTextAnchor:'start',getAlignmentBaseline:'center',parameters:{depthTest:false},updateTriggers:{outlineColor:dk}})]:[]),
   new deck.PolygonLayer({id:'sel',data:sel?D.plots.filter(p=>p.id===sel):[],getPolygon:d=>d.p,filled:false,stroked:true,getLineColor:[224,163,26],getLineWidth:3,lineWidthUnits:'pixels'}),
   new deck.ScatterplotLayer({id:'st',data:Object.entries(D.stations),getPosition:d=>d[1],getRadius:7,radiusUnits:'pixels',getFillColor:[224,163,26],getLineColor:bgc,stroked:true,lineWidthMinPixels:2}),
   new deck.TextLayer({id:'stl',data:Object.entries(D.stations),getPosition:d=>[...d[1],95],getText:d=>d[0],characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:15,getColor:ink,outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},getPixelOffset:[0,-16],billboard:true,updateTriggers:{getColor:dk,outlineColor:dk}}),
   new deck.TextLayer({id:'rl',data:OSM.lab,getPosition:d=>d.c,getText:d=>d.n,getAngle:d=>d.a,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',getSize:11,getColor:[...ink,170],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},billboard:false,sizeUnits:'pixels',updateTriggers:{getColor:dk,outlineColor:dk}}),
   new deck.TextLayer({id:'nm',data:D.plots.filter(p=>p.n),getPosition:d=>[...d.c,30],getText:d=>d.n,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',getSize:12,getColor:[...ink,210],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},updateTriggers:{getColor:dk,outlineColor:dk}})
  ];
- deckgl.setProps({layers:L})}
+ BASE=L;draw()}
+
+// ── 輕軌列車：沿整條路線（北側示意段→浮洲段→往亞東示意段）來回行駛 ──
+const KX=111320*Math.cos(25*Math.PI/180),KY=110574;
+const ROUTE=[...LRT.dash[1].slice().reverse(),...LRT.solid.slice(1),...LRT.dash[0].slice(1)];
+const CUM=[0];for(let i=1;i<ROUTE.length;i++){const a=ROUTE[i-1],b=ROUTE[i];CUM.push(CUM[i-1]+Math.hypot((b[0]-a[0])*KX,(b[1]-a[1])*KY))}
+const TOT=CUM[CUM.length-1];
+function at(d){d=Math.max(0,Math.min(TOT,d));let i=1;while(i<CUM.length-1&&CUM[i]<d)i++;const t=(d-CUM[i-1])/(CUM[i]-CUM[i-1]||1),a=ROUTE[i-1],b=ROUTE[i];return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}
+function proj(c){let best=0,bd=1e9;for(let d=0;d<=TOT;d+=2){const p=at(d),e=Math.hypot((p[0]-c[0])*KX,(p[1]-c[1])*KY);if(e<bd){bd=e;best=d}}return best}
+const STOPS=LRT.st.map(x=>proj(x.c)).sort((a,b)=>a-b);
+const V=48,DWELL=4,ACC=2; // 示意速度（約實際 2 倍）、停靠秒數
+const LEGS=[];{const pts=[0,...STOPS,TOT];let t=0;for(let i=1;i<pts.length;i++){const L=pts[i]-pts[i-1],T=L/V+ACC;LEGS.push({d0:pts[i-1],L,t0:t,T});t+=T+(i<pts.length-1?DWELL:0)}}
+const CYC=LEGS[LEGS.length-1].t0+LEGS[LEGS.length-1].T+6;
+const ease=x=>x<.5?2*x*x:1-((-2*x+2)**2)/2;
+function distAt(t){for(const g of LEGS){if(t<g.t0)return{d:g.d0,stop:true};if(t<=g.t0+g.T)return{d:g.d0+ease((t-g.t0)/g.T)*g.L,stop:false}}return null}
+const TRAINS=[{dir:1,ph:0},{dir:-1,ph:.5}];
+const CAR=6.2,GAP=.7,NCAR=6,HW=1.5;
+let Z=innerWidth<820?13.85:14.6;const zk=()=>Math.min(3.2,Math.max(1,2**((16.4-Z)*.75)));
+function rect(a,b,w){const dx=(b[0]-a[0])*KX,dy=(b[1]-a[1])*KY,l=Math.hypot(dx,dy)||1,nx=-dy/l*w/KX,ny=dx/l*w/KY;return[[a[0]+nx,a[1]+ny],[b[0]+nx,b[1]+ny],[b[0]-nx,b[1]-ny],[a[0]-nx,a[1]-ny]]}
+function carPoly(f,b,w,nf,nb){
+ // f=前端距離, b=後端距離；nf/nb=該端是否為流線車鼻
+ const pf=at(f),pb=at(b),dx=(pf[0]-pb[0])*KX,dy=(pf[1]-pb[1])*KY,l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l,nx=-uy,ny=ux;
+ const P=(along,side)=>[pb[0]+(ux*along+nx*side)/KX,pb[1]+(uy*along+ny*side)/KY];
+ const N=Math.min(l*.45,2.6*w/2.1);
+ const r=[];
+ if(nb){r.push(P(N,-w),P(0,-w*.42),P(0,w*.42),P(N,w))}else{r.push(P(0,-w),P(0,w))}
+ if(nf){r.push(P(l-N,w),P(l,w*.42),P(l,-w*.42),P(l-N,-w))}else{r.push(P(l,w),P(l,-w))}
+ if(!nb)r.push(P(0,-w)); else r.push(P(N,-w));
+ return r}
+function lift(r,z){return r.map(q=>[q[0],q[1],z])}
+function trainLayers(sec){
+ const parts=[],beams=[],lamps=[],k=zk(),cl=CAR*k,gp=GAP*k,w=HW*k,hz=Math.sqrt(k);
+ for(const tr of TRAINS){
+  const st=distAt(((sec/1+tr.ph*CYC)%CYC));if(!st)continue;
+  const head=tr.dir>0?st.d:TOT-st.d,s=tr.dir;
+  const fade=Math.min(1,Math.min(head,TOT-head)/60);
+  for(let i=0;i<NCAR;i++){
+   const f=head-s*i*(cl+gp),b=f-s*cl;if((f<0&&b<0)||(f>TOT&&b>TOT))continue;
+   const fr=s>0?Math.max(f,b):Math.min(f,b),bk=s>0?Math.min(f,b):Math.max(f,b);
+   const r=carPoly(fr,bk,w,i===0,i===NCAR-1);
+   const A=Math.round(255*fade);
+   parts.push({p:lift(r,.3*hz),h:1.35*hz,c:[246,246,248,A]});
+   parts.push({p:lift(r,1.65*hz),h:.38*hz,c:[229,0,127,A]});
+   parts.push({p:lift(r,2.03*hz),h:.95*hz,c:[44,54,66,A]});
+   parts.push({p:lift(r,2.98*hz),h:.5*hz,c:[252,252,253,A]});
+  }
+  // 前燈：車鼻前方地面的扇形光
+  const n0=at(head),n1=at(head+s*2),dx=(n1[0]-n0[0])*KX,dy=(n1[1]-n0[1])*KY,l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l,nx=-uy,ny=ux;
+  const Q=(a,sd)=>[n0[0]+(ux*a+nx*sd)/KX,n0[1]+(uy*a+ny*sd)/KY,.5];
+  for(const [len,spread,al] of [[34,2.6,.16],[24,2,.2],[14,1.4,.26]])beams.push({p:[Q(.5,-w*.35),Q(.5,w*.35),Q(len*k,w*spread),Q(len*k,-w*spread)],a:al*fade});
+  lamps.push({c:[...at(head+s*.2),1.2*hz],a:fade});
+ }
+ const glow={depthMask:false};
+ return[
+  new deck.SolidPolygonLayer({id:'tbeam',data:beams,getPolygon:d=>d.p,getFillColor:d=>[255,236,190,Math.round(255*d.a)],parameters:glow}),
+  new deck.SolidPolygonLayer({id:'tcar',data:parts,extruded:true,getPolygon:d=>d.p,getElevation:d=>d.h,getFillColor:d=>d.c,material:{ambient:.62,diffuse:.5,shininess:48,specularColor:[140,140,140]}}),
+  new deck.ScatterplotLayer({id:'tlamp',data:lamps,getPosition:d=>d.c,getRadius:.9*k,radiusUnits:'meters',radiusMinPixels:1.5,getFillColor:d=>[255,246,215,Math.round(240*d.a)],parameters:glow})
+ ]}
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+let t0=performance.now();
+function draw(){
+ cancelAnimationFrame(raf);
+ const on=S.lrt&&S.anim&&D;
+ if(!on){deckgl.setProps({layers:BASE});return}
+ if(still.matches){deckgl.setProps({layers:[...BASE,...trainLayers(LEGS[1].t0-1)]});return}
+ const tick=now=>{deckgl.setProps({layers:[...BASE,...trainLayers((now-t0)/1000)]});raf=requestAnimationFrame(tick)};
+ raf=requestAnimationFrame(tick)}
+still.addEventListener('change',draw);
 function stats(){
  const g={};let gfa=0,sale=0,units=0,fw=0,fa=0;
  for(const p of D.plots){const c=CALC.get(p.id);if(!c||c.pub)continue;
@@ -320,10 +401,10 @@ new MutationObserver(render).observe(document.documentElement,{attributes:true,a
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
 deckgl=new deck.Deck({parent:$('map'),
  initialViewState:{longitude:innerWidth<820?121.4475:121.4462,latitude:innerWidth<820?25.0032:25.0015,zoom:innerWidth<820?13.85:14.6,pitch:52,bearing:-18,maxPitch:75,minZoom:12,maxZoom:19},
- controller:true,views:new deck.MapView({repeat:false}),
+ controller:true,views:new deck.MapView({repeat:false}),onViewStateChange:({viewState})=>{Z=viewState.zoom},
  effects:[new deck.LightingEffect({a:new deck.AmbientLight({color:[255,255,255],intensity:1.1}),d:new deck.DirectionalLight({color:[255,245,225],intensity:1.6,direction:[-2,-5,-4]}),d2:new deck.DirectionalLight({color:[200,215,255],intensity:.5,direction:[3,2,-2]})})],
  getCursor:({isHovering,isDragging})=>isDragging?'grabbing':isHovering?'pointer':'grab',
- getTooltip:({object,layer})=>{if(!object)return null;if(layer.id==='obld')return{text:(object.n||'現況建物')+(object.l?`・${object.l} 層`:'・樓層未標註'),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}};const p=layer.id==='vol'?object.p:layer.id==='ground'?object:null;if(!p)return null;const c=CALC.get(p.id);
+ getTooltip:({object,layer})=>{if(!object)return null;const ts={fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'};if(layer.id==='lrts')return{text:`泰山板橋輕軌 ${object.n}\n${object.t}`,style:ts};if(layer.id==='lrt')return{text:'泰山板橋輕軌（規劃中）\n平面段，沿 2-7 號道路與合安路（2-4 號道路）',style:ts};if(layer.id==='lrtd')return{text:'泰山板橋輕軌（規劃中）\n確切路線未公布，此段為示意',style:ts};if(layer.id==='obld')return{text:(object.n||'現況建物')+(object.l?`・${object.l} 層`:'・樓層未標註'),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}};const p=layer.id==='vol'?object.p:layer.id==='ground'?object:null;if(!p)return null;const c=CALC.get(p.id);
   return{text:(p.n||p.z)+(c&&!c.pub?`\n${c.floors} 層・容積率 ${fmt(c.far)}%`:''),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}}},
  onClick:({object,layer})=>{const p=object?(layer.id==='vol'?object.p:layer.id==='ground'?object:null):null;sel=p?p.id:null;info();render()}
 });
