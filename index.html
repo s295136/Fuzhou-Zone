@@ -85,7 +85,7 @@ button,input,select{font:inherit;color:inherit}
     <div><b id="k3">–</b><span>推估戶數</span></div>
     <div><b id="k4">–</b><span>住商街廓平均樓層</span></div>
    </div>
-   <p id="kn">全區重建後的開發潛力，預設不含已興建的合宜住宅區。</p>
+   <p id="kn">全區重建後的開發潛力。合宜住宅區與學校用地以現況建物呈現，不列入計算。</p>
   </div>
   <div class="bd">
    <h3>上色方式</h3>
@@ -125,7 +125,6 @@ button,input,select{font:inherit;color:inherit}
    <h3>推估銷售</h3>
    <div class="row"><label for="sr">銷容比（銷售面積 ÷ 容積樓地板）</label><output id="srO"></output><input type="range" id="sr" min="1.4" max="2.2" step="0.05" value="1.75"></div>
    <div class="row"><label for="unit">平均每戶權狀坪數</label><output id="unitO"></output><input type="range" id="unit" min="15" max="60" step="1" value="30"></div>
-   <label class="chk"><input type="checkbox" id="incAff">統計計入已開發的合宜住宅區</label>
   </div>
  </aside>
  <div id="info" hidden></div>
@@ -163,7 +162,8 @@ button,input,select{font:inherit;color:inherit}
   <li>住宅區（區段徵收）容積率 240%、商業區 300%；再發展地區基準 160%，都更開發 200%，捐地或代金可調高到 240%（回饋比例＝(240%−V)/240%）。建蔽率依新北市施行細則：住宅區 50%、商業區 70%。</li>
   <li>獎勵：耐震標章 3%、無障礙 1–3%、低碳 3–8%，另可依施行細則申請綠建築、智慧建築獎勵；綜合設計僅商業區、上限 10%；除再發展地區外不得適用都更獎勵。</li>
   <li>TOD 增額容積依新北市 56 處場站土管（第三階段，115 年 5 月）：場站 150、200 或 300m 內上限為基準容積 50%，整體開發地區 500m 內上限 20%；增額容積、容積移轉與各項獎勵合計不得超過基準容積 100%。本頁以街廓到車站的直線距離估算，實際適用街廓以附圖 1-45、1-46 為準。</li>
-  <li>合宜住宅區另有細部計畫：住宅區建蔽率 40%、容積率 240%，加計獎勵後不得超過 350%，且不得申請容積移轉；商業區建蔽率 50%、容積率 300%。合宜住宅已興建完成，量體只是依法規推算的上限。</li>
+  <li>合宜住宅區另有細部計畫：住宅區建蔽率 40%、容積率 240%，加計獎勵後不得超過 350%，且不得申請容積移轉；商業區建蔽率 50%、容積率 300%。合宜住宅已興建完成，因此不推算量體，改以現況建物呈現。</li>
+  <li>已開發用地：合宜住宅區、國小、國中、高中用地（華僑高中）、大專用地（臺灣藝術大學）及大專用地兼供體育場使用，以 OpenStreetMap 的現況建物呈現，不推算法規量體、不列入統計。OSM 未標註樓層的建物一律以約 10 公尺示意。大觀國中、大觀國小及華僑高中 OSM 缺漏的建物，依衛星影像（Esri World Imagery）描繪輪廓、參考實景照片判斷樓層，每層以 3.6 公尺計。臺藝大體育場用地沒有建物資料，只顯示平面。</li>
   <li>車站專用區的強度在計畫書中沒有明列，暫以建蔽率 70%、容積率 200% 推定。</li>
   <li>塔樓配置：在街廓退縮 4–6m 後排入板狀或方形塔樓，依建蔽實現率決定棟數與樓層；退縮、棟距、日照與停車都沒有逐一檢討。</li>
   <li>底圖與現況建物：OpenStreetMap（2026 年 12 月擷取，© OpenStreetMap contributors，ODbL）。約 1/6 的建物有標註樓層；未標註者一律以約 10 公尺示意，不代表實際高度。</li>
@@ -194,7 +194,7 @@ const RULES={
 };
 const GROUND={road:[70,76,86],water:[61,127,181],green:[95,158,90],res:[217,118,74],com:[210,60,67],ind:[150,130,110],pub:[143,163,184]};
 function gcat(z){if(/道路|園道|鐵路/.test(z))return'road';if(/河川/.test(z))return'water';if(/公園|兒童|廣場/.test(z))return'green';const r=RULES[z];if(r&&!r.pub)return r.kind;return'pub'}
-const S={};const ids=['cov','maxF','flH','tod','lab','tdr','cd','ur','sr','unit','todOn','reUR','reDon','incAff','sim','zg','bo','bi','lrt','anim','prj'];
+const S={};const ids=['cov','maxF','flH','tod','lab','tdr','cd','ur','sr','unit','todOn','reUR','reDon','sim','zg','bo','bi','lrt','anim','prj'];
 const fmt=(v,d=0)=>v.toLocaleString('zh-TW',{maximumFractionDigits:d,minimumFractionDigits:d});
 const PING=0.3025;
 const LRT={
@@ -202,6 +202,7 @@ const LRT={
  dash:[[[121.45,25.00031],[121.4512,24.99935],[121.45205,24.9984],[121.4527,24.9972],[121.4533,24.9962]],[[121.44475,25.00395],[121.4449,25.0047],[121.4446,25.0058]]],
  st:[{id:'F21',n:'F21 浮洲',t:'轉乘臺鐵浮洲站',c:[121.44468,25.00375]},{id:'F22',n:'F22',t:'站位示意',c:[121.4472,25.00126]},{id:'F23',n:'F23 亞東醫院',t:'轉乘板南線',c:[121.45205,24.9984]}]};
 let BASE=[],raf=0;
+const EXIST=new Set(['第一種住宅區','國小用地','國中用地','高中用地','大專用地','大專用地兼供體育場使用']); // 以現況建物（OSM）呈現，不推算量體
 const PRJ_INFO={'匯升宝蒔':{permit:'115板建字第00266號',date:'115 年 10 月 16 日',owner:'匯升建設',arch:'吳文益建築師事務所',lots:'力行段 1117、1118、1130、1130-1、1135-2、1135-5、1135-7、1135-8 地號',zone:'住宅區（再發展區）',site:1638.19,scale:'1 幢 1 棟，地上 11 層、地下 3 層，共 66 戶',h:38.85,bcr:27.48,far:222.13,gfa:7200.69,park:47}};
 const PRJ_COL=[56,150,255];
 let D=null,OSM=null,mode='zone',sel=null,deckgl=null;
@@ -215,6 +216,7 @@ function cen(r){let x=0,y=0;for(const p of r){x+=p[0];y+=p[1]}return[x/r.length,
 function scale(r,k,c){c=c||cen(r);return r.map(p=>[c[0]+(p[0]-c[0])*k,c[1]+(p[1]-c[1])*k])}
 function calc(p){
  const R=RULES[p.z];if(!R)return null;
+ if(EXIST.has(p.z))return{exist:1,R};
  if(R.pub){const foot=p.a*R.bcr/100*0.6;return{pub:1,R,foot,floors:R.f,gfa:Math.min(p.a*R.far/100,foot*R.f)}}
  const near=Math.min(p.d['浮洲站'],p.d['亞東醫院站']);
  let base=R.far,baseNote='';
@@ -232,7 +234,7 @@ function calc(p){
  const built=Math.min(gfa,foot*floors),sale=built*S.sr*PING,units=sale/S.unit;
  return{R,near,base,baseNote,tod,todZone,ur,cd,tdr,lab,bonus,capped,far,gfa,foot,floors,hit,built,sale,units}}
 function shapes(p,c){
- const out=[];if(!c)return out;
+ const out=[];if(!c||c.exist)return out;
  const h=c.floors*(c.pub?4:S.flH);
  const pads=p.pads||[];
  if(!c.pub&&pads.length){
@@ -274,8 +276,8 @@ function render(){
   new deck.PathLayer({id:'oroad',data:OSM.h,getPath:d=>d.g,getWidth:d=>d.w,widthUnits:'meters',widthMinPixels:1,capRounded:true,jointRounded:true,
    getColor:d=>dk?(d.w>=11?[78,86,98]:[52,59,68]):(d.w>=11?[255,236,190]:[255,255,255]),updateTriggers:{getColor:dk}}),
   new deck.PathLayer({id:'orail',data:OSM.r,getPath:d=>d.g,getWidth:3,widthUnits:'meters',widthMinPixels:1.5,getColor:dk?[140,146,156]:[120,120,128]}),
-  new deck.SolidPolygonLayer({id:'obld',data:OSM.b.filter(d=>d.i?S.bi:S.bo),extruded:true,pickable:true,getPolygon:d=>d.p,getElevation:d=>d.h,
-   getFillColor:d=>d.i?[120,160,220,170]:(dk?[92,100,112,235]:[214,210,202,245]),material:{ambient:.5,diffuse:.55,shininess:8},updateTriggers:{getFillColor:dk}}),
+  new deck.SolidPolygonLayer({id:'obld',data:OSM.b.filter(d=>d.i?(S.bi||EXIST.has(d.z)):S.bo),extruded:true,pickable:true,getPolygon:d=>d.p,getElevation:d=>d.h,
+   getFillColor:d=>d.i&&!EXIST.has(d.z)?[120,160,220,170]:(dk?[92,100,112,235]:[214,210,202,245]),material:{ambient:.5,diffuse:.55,shininess:8},updateTriggers:{getFillColor:dk}}),
   new deck.PathLayer({id:'bnd',data:[D.boundary],getPath:d=>d,getColor:[...ink,200],getWidth:2,widthUnits:'pixels'}),
   new deck.PathLayer({id:'rings',data:Object.values(D.stations).flatMap(c=>[circle(c,300),circle(c,500)]),getPath:d=>d,getColor:[224,163,26,mode==='tod'?230:110],getWidth:1.5,widthUnits:'pixels',updateTriggers:{getColor:mode}}),
   new deck.SolidPolygonLayer({id:'vol',data:vols,extruded:true,pickable:true,getPolygon:d=>d.poly,getElevation:d=>d.h,
@@ -366,12 +368,12 @@ function draw(){
 still.addEventListener('change',draw);
 function stats(){
  const g={};let gfa=0,sale=0,units=0,fw=0,fa=0;
- for(const p of D.plots){const c=CALC.get(p.id);if(!c||c.pub)continue;
+ for(const p of D.plots){const c=CALC.get(p.id);if(!c||c.pub||c.exist)continue;
   const k=p.z;g[k]=g[k]||{a:0,base:0,gfa:0,fw:0,units:0};const o=g[k];
   o.a+=p.a;o.base+=p.a*c.base/100;o.gfa+=c.built;o.fw+=c.floors*p.a;o.units+=c.units;
-  if(c.R.aff&&!S.incAff)continue;gfa+=c.built;sale+=c.sale;units+=c.units;fw+=c.floors*p.a;fa+=p.a}
+  gfa+=c.built;sale+=c.sale;units+=c.units;fw+=c.floors*p.a;fa+=p.a}
  $('k1').textContent=fmt(gfa*PING/1e4,1);$('k2').textContent=fmt(sale/1e4,1);$('k3').textContent=fmt(Math.round(units/10)*10);$('k4').textContent=fa?fmt(fw/fa,1):'–';
- const order=['第二種住宅區','住宅區(再)','第一種住宅區','第二種商業區','第一種商業區','車站專用區'];
+ const order=['第二種住宅區','住宅區(再)','第二種商業區','第一種商業區','車站專用區'];
  const mx=Math.max(...order.map(k=>g[k]?g[k].gfa:0));
  let T={a:0,gfa:0,units:0,base:0};
  $('zt').tBodies[0].innerHTML=order.filter(k=>g[k]).map(k=>{const o=g[k];T.a+=o.a;T.gfa+=o.gfa;T.units+=o.units;T.base+=o.base;
@@ -385,7 +387,8 @@ function info(){
  const title=p.n||(R&&R.lab)||p.z;
  let h=`<button id="x" aria-label="關閉">×</button><h2>${esc(title)}</h2><div class="sub">${esc(p.z)}・街廓 #${p.id}</div><dl>`;
  h+=`<dt>基地面積</dt><dd>${fmt(p.a)} m²（${fmt(p.a*PING)} 坪）</dd><dt>距浮洲站</dt><dd>${fmt(p.d['浮洲站'])} m</dd><dt>距亞東醫院站</dt><dd>${fmt(p.d['亞東醫院站'])} m</dd>`;
- if(c&&!c.pub){
+ if(c&&c.exist){h+=`</dl><p class="note">此用地已開發，以 OpenStreetMap 的現況建物呈現，不推算法規量體，也不列入容積與戶數統計。</p>`}
+ else if(c&&!c.pub){
   h+=`<hr><dt>法定建蔽率</dt><dd>${R.bcr}%</dd><dt>基準容積率</dt><dd>${c.base}%${c.baseNote?'（'+c.baseNote+'）':''}</dd>`;
   h+=`<dt>TOD 區位</dt><dd>${c.todZone}</dd>`;
   const b=[['TOD 增額',c.tod],['標章類',c.lab],['容積移轉',c.tdr],['都更獎勵',c.ur],['綜合設計',c.cd]].filter(x=>x[1]);
@@ -394,7 +397,6 @@ function info(){
   h+=`<hr><dt>容積樓地板</dt><dd>${fmt(c.built*PING)} 坪</dd><dt>建築面積</dt><dd>${fmt(c.foot*PING)} 坪</dd><dt>樓層</dt><dd class="big">${c.floors} 層</dd><dt>高度</dt><dd>約 ${fmt(c.floors*S.flH)} m</dd>`;
   h+=`<hr><dt>推估銷售面積</dt><dd>${fmt(c.sale)} 坪</dd><dt>推估戶數</dt><dd class="big">${fmt(Math.round(c.units))} 戶</dd></dl>`;
   const notes=[];if(c.capped)notes.push(c.capped+'。');if(c.hit)notes.push(`受樓層上限 ${S.maxF} 層限制，約 ${fmt((c.gfa-c.built)*PING)} 坪容積未用盡。`);
-  if(R.aff)notes.push('浮洲合宜住宅已興建完成，此處為法規推算的上限，不是現況建物。');
   if(R.re)notes.push('再發展地區目前多為既有舊社區，量體代表整個街廓重建後的潛力。');
   if(R.est)notes.push('車站專用區強度為推定值。');
   if(R.tod)notes.push('TOD 區位以直線距離估算，實際適用街廓以增額容積範圍圖為準。');
@@ -423,7 +425,7 @@ deckgl=new deck.Deck({parent:$('map'),
  effects:[new deck.LightingEffect({a:new deck.AmbientLight({color:[255,255,255],intensity:1.1}),d:new deck.DirectionalLight({color:[255,245,225],intensity:1.6,direction:[-2,-5,-4]}),d2:new deck.DirectionalLight({color:[200,215,255],intensity:.5,direction:[3,2,-2]})})],
  getCursor:({isHovering,isDragging})=>isDragging?'grabbing':isHovering?'pointer':'grab',
  getTooltip:({object,layer})=>{if(!object)return null;const ts={fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'};if(layer.id==='prj'){const I=PRJ_INFO[object.pr.name];return{text:`${object.pr.name}\n地上 11 層・設計容積率 ${I.far}%`,style:ts}}if(layer.id==='lrts')return{text:`泰山板橋輕軌 ${object.n}\n${object.t}`,style:ts};if(layer.id==='lrt')return{text:'泰山板橋輕軌（規劃中）\n平面段，沿 2-7 號道路與合安路（2-4 號道路）',style:ts};if(layer.id==='lrtd')return{text:'泰山板橋輕軌（規劃中）\n確切路線未公布，此段為示意',style:ts};if(layer.id==='obld')return{text:(object.n||'現況建物')+(object.l?`・${object.l} 層`:'・樓層未標註'),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}};const p=layer.id==='vol'?object.p:layer.id==='ground'?object:null;if(!p)return null;const c=CALC.get(p.id);
-  return{text:(p.n||p.z)+(c&&!c.pub?`\n${c.floors} 層・容積率 ${fmt(c.far)}%`:''),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}}},
+  return{text:(p.n||p.z)+(c&&!c.pub&&!c.exist?`\n${c.floors} 層・容積率 ${fmt(c.far)}%`:''),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}}},
  onClick:({object,layer})=>{if(object&&layer.id==='prj'){sel='prj:'+object.pr.name;info();render();return}const p=object?(layer.id==='vol'?object.p:layer.id==='ground'?object:null):null;sel=p?p.id:null;info();render()}
 });
 async function get(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
