@@ -101,6 +101,7 @@ button,input,select{font:inherit;color:inherit}
    <label class="chk"><input type="checkbox" id="zg" checked>分區底色</label>
    <label class="chk"><input type="checkbox" id="bo" checked>計畫區外現況建物（OSM）</label>
    <label class="chk"><input type="checkbox" id="bi">計畫區內現況建物（OSM，對照用）</label>
+   <label class="chk"><input type="checkbox" id="prj" checked>已核發建照建案</label>
    <label class="chk"><input type="checkbox" id="lrt" checked>泰山板橋輕軌（規劃中）</label>
    <label class="chk"><input type="checkbox" id="anim" checked>輕軌列車動畫</label>
 
@@ -168,6 +169,7 @@ button,input,select{font:inherit;color:inherit}
   <li>底圖與現況建物：OpenStreetMap（2026 年 12 月擷取，© OpenStreetMap contributors，ODbL）。約 1/6 的建物有標註樓層；未標註者一律以約 10 公尺示意，不代表實際高度。</li>
   <li>泰山板橋輕軌：全長約 10.38 公里、14 站，目前仍在可行性研究階段，尚未核定。浮洲段依細部計畫書「泰板輕軌行經 2-4 號道路（全線）、2-7 號道路（鐵路至 2-4 號道路）」的文字，沿道路用地中心線繪製（實線）；跨越湳仔溝到亞東醫院站、以及往北跨越鐵路的路段沒有公開圖資，以虛線示意。F22 的站位也是示意。</li>
   <li>列車動畫：車頭加 5 節車廂、約 42 公尺長（地圖拉遠時會放大顯示，以免看不到），依示意時刻表在各站停靠；行駛速度約為實際的六倍，只用來呈現路線與街廓的關係，不代表營運班距。</li>
+  <li>已核發建照建案：匯升宝蒔（115板建字第00266號）。基地依地籍圖資（twland）繪製；1135-7、1135-8 兩筆合計 8.5 m² 無圖資。量體依各樓層平面圖（1～11 樓、屋突 1～3 層）的尺寸標註重建，外輪廓含陽台與花台；建築在基地內的精確位置為推估。</li>
   <li>推估銷售面積＝容積樓地板 × 銷容比；戶數＝銷售面積 ÷ 每戶坪數。兩個係數都是可調的市場假設。</li>
  </ol>
  <p class="src">主要依據：變更板橋（浮洲地區）細部計畫專案通盤檢討（第一階段）書，112 年 12 月 21 日起實施；變更新北市捷運及鐵路場站周邊地區細部計畫土地使用分區管制要點（第三階段），115 年 5 月 20 日。</p>
@@ -192,7 +194,7 @@ const RULES={
 };
 const GROUND={road:[70,76,86],water:[61,127,181],green:[95,158,90],res:[217,118,74],com:[210,60,67],ind:[150,130,110],pub:[143,163,184]};
 function gcat(z){if(/道路|園道|鐵路/.test(z))return'road';if(/河川/.test(z))return'water';if(/公園|兒童|廣場/.test(z))return'green';const r=RULES[z];if(r&&!r.pub)return r.kind;return'pub'}
-const S={};const ids=['cov','maxF','flH','tod','lab','tdr','cd','ur','sr','unit','todOn','reUR','reDon','incAff','sim','zg','bo','bi','lrt','anim'];
+const S={};const ids=['cov','maxF','flH','tod','lab','tdr','cd','ur','sr','unit','todOn','reUR','reDon','incAff','sim','zg','bo','bi','lrt','anim','prj'];
 const fmt=(v,d=0)=>v.toLocaleString('zh-TW',{maximumFractionDigits:d,minimumFractionDigits:d});
 const PING=0.3025;
 const LRT={
@@ -200,6 +202,8 @@ const LRT={
  dash:[[[121.45,25.00031],[121.4512,24.99935],[121.45205,24.9984],[121.4527,24.9972],[121.4533,24.9962]],[[121.44475,25.00395],[121.4449,25.0047],[121.4446,25.0058]]],
  st:[{id:'F21',n:'F21 浮洲',t:'轉乘臺鐵浮洲站',c:[121.44468,25.00375]},{id:'F22',n:'F22',t:'站位示意',c:[121.4472,25.00126]},{id:'F23',n:'F23 亞東醫院',t:'轉乘板南線',c:[121.45205,24.9984]}]};
 let BASE=[],raf=0;
+const PRJ_INFO={'匯升宝蒔':{permit:'115板建字第00266號',date:'115 年 10 月 16 日',owner:'匯升建設',arch:'吳文益建築師事務所',lots:'力行段 1117、1118、1130、1130-1、1135-2、1135-5、1135-7、1135-8 地號',zone:'住宅區（再發展區）',site:1638.19,scale:'1 幢 1 棟，地上 11 層、地下 3 層，共 66 戶',h:38.85,bcr:27.48,far:222.13,gfa:7200.69,park:47}};
+const PRJ_COL=[56,150,255];
 let D=null,OSM=null,mode='zone',sel=null,deckgl=null;
 function read(){for(const i of ids){const e=$(i);S[i]=e.type==='checkbox'?e.checked:+e.value}
  $('covO').textContent=S.cov+'%';$('maxFO').textContent=S.maxF+' 層';$('flHO').textContent=S.flH.toFixed(1)+' m';
@@ -282,6 +286,10 @@ function render(){
   new deck.PathLayer({id:'lrtd',data:LRT.dash.map(p=>({p})),getPath:d=>d.p,getWidth:5,widthUnits:'meters',widthMinPixels:3,getColor:[229,0,127,200],getDashArray:[2,1.5],dashJustified:true,extensions:[new deck.PathStyleExtension({dash:true})],pickable:true}),
   new deck.ScatterplotLayer({id:'lrts',data:LRT.st,getPosition:d=>d.c,getRadius:6,radiusUnits:'pixels',getFillColor:bgc,getLineColor:[229,0,127],stroked:true,lineWidthMinPixels:3,pickable:true,parameters:{depthTest:false}}),
   new deck.TextLayer({id:'lrtl',data:LRT.st,getPosition:d=>[...d.c,6],getText:d=>d.n,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:13,getColor:dk?[255,90,180]:[200,0,110],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},getPixelOffset:[12,0],getTextAnchor:'start',getAlignmentBaseline:'center',parameters:{depthTest:false},updateTriggers:{outlineColor:dk}})]:[]),
+  ...(S.prj&&D.projects?[
+  new deck.PathLayer({id:'prjsite',data:D.projects,getPath:d=>d.site.map(q=>[q[0],q[1],.6]),getColor:[...PRJ_COL,230],getWidth:2,widthUnits:'pixels'}),
+  new deck.SolidPolygonLayer({id:'prj',data:D.projects.flatMap(pr=>pr.parts.map(pt=>({pr,pt}))),extruded:true,pickable:true,getPolygon:d=>d.pt.p.map(q=>[q[0],q[1],d.pt.z]),getElevation:d=>d.pt.h,getFillColor:d=>sel==='prj:'+d.pr.name||!sel?[...PRJ_COL,250]:[...PRJ_COL,150],material:{ambient:.5,diffuse:.6,shininess:40},updateTriggers:{getFillColor:sel}}),
+  new deck.TextLayer({id:'prjl',data:D.projects,getPosition:d=>[...d.c,56],getText:d=>d.name,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:14,getColor:dk?[140,200,255]:[20,100,210],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},parameters:{depthTest:false},updateTriggers:{getColor:dk,outlineColor:dk}})]:[]),
   new deck.PolygonLayer({id:'sel',data:sel?D.plots.filter(p=>p.id===sel):[],getPolygon:d=>d.p,filled:false,stroked:true,getLineColor:[224,163,26],getLineWidth:3,lineWidthUnits:'pixels'}),
   new deck.ScatterplotLayer({id:'st',data:Object.entries(D.stations),getPosition:d=>d[1],getRadius:7,radiusUnits:'pixels',getFillColor:[224,163,26],getLineColor:bgc,stroked:true,lineWidthMinPixels:2}),
   new deck.TextLayer({id:'stl',data:Object.entries(D.stations),getPosition:d=>[...d[1],95],getText:d=>d[0],characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:15,getColor:ink,outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},getPixelOffset:[0,-16],billboard:true,updateTriggers:{getColor:dk,outlineColor:dk}}),
@@ -371,6 +379,7 @@ function stats(){
  $('zt').tFoot.innerHTML=`<tr><td>住商合計</td><td>${fmt(T.a/1e4,2)}</td><td>${fmt(T.base/T.a*100)}%</td><td>${fmt(T.gfa/T.a*100)}%</td><td>${fmt(T.gfa*PING/1e4,2)}</td><td></td><td>${fmt(Math.round(T.units/10)*10)}</td></tr>`}
 function info(){
  const el=$('info');if(!sel){el.hidden=true;return}
+ if(String(sel).startsWith('prj:')){prjInfo(sel.slice(4));return}
  const p=D.plots.find(x=>x.id===sel),c=CALC.get(sel),R=RULES[p.z];
  const esc=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
  const title=p.n||(R&&R.lab)||p.z;
@@ -393,6 +402,15 @@ function info(){
  }else if(c&&c.pub){h+=`<hr><dt>建蔽率／容積率</dt><dd>${R.bcr}%／${R.far}%</dd><dt>示意量體</dt><dd>${c.floors} 層</dd></dl><p class="note">公共設施用地僅以示意高度呈現，不計入銷售與戶數。</p>`}
  else h+=`</dl><p class="note">此分區不興建可銷售量體。</p>`;
  el.innerHTML=h;el.hidden=false;$('x').onclick=()=>{sel=null;info();render()}}
+function prjInfo(name){
+ const I=PRJ_INFO[name],el=$('info'),p=D.plots.find(x=>x.proj===name),c=p&&CALC.get(p.id);
+ let h=`<button id="x" aria-label="關閉">×</button><h2>${name}</h2><div class="sub">已核發建照・${I.permit}</div><dl>`;
+ h+=`<dt>發照日期</dt><dd>${I.date}</dd><dt>起造人</dt><dd>${I.owner}</dd><dt>設計人</dt><dd>${I.arch}</dd><dt>使用分區</dt><dd>${I.zone}</dd>`;
+ h+=`<hr><dt>基地面積</dt><dd>${fmt(I.site,2)} m²（${fmt(I.site*PING,1)} 坪）</dd><dt>規模</dt><dd>${I.scale}</dd><dt>建物高度</dt><dd>${I.h} m</dd>`;
+ h+=`<dt>設計建蔽率</dt><dd>${I.bcr}%</dd><dt>設計容積率</dt><dd class="big">${I.far}%</dd><dt>總樓地板面積</dt><dd>${fmt(I.gfa,2)} m²（${fmt(I.gfa*PING,1)} 坪）</dd><dt>停車位</dt><dd>${I.park} 輛</dd>`;
+ if(c&&!c.pub)h+=`<hr><dt>所在街廓模擬容積率</dt><dd>${fmt(c.far)}%</dd><dt>所在街廓模擬樓層</dt><dd>${c.floors} 層</dd>`;
+ h+=`</dl><p class="note">地號：${I.lots}。量體依各層平面圖的尺寸標註重建：1～9 樓為南側主棟（寬 29.7 m）加東北側北翼（總深約 19 m）；10 樓北翼只留 A6，其餘為屋頂平台；11 樓只留南側主棟與梯間核心；屋突 3 層為 10.13 × 5.75 m 的梯間電梯核心。外輪廓含陽台與花台，與基地的相對位置為推估。</p>`;
+ el.innerHTML=h;el.hidden=false;$('x').onclick=()=>{sel=null;info();render()}}
 function update(){read();compute();stats();render();info()}
 for(const i of ids)$(i).addEventListener('input',update);
 for(const b of $('mode').children)b.addEventListener('click',()=>{mode=b.dataset.m;for(const x of $('mode').children)x.setAttribute('aria-pressed',x===b);legend();render()});
@@ -404,9 +422,9 @@ deckgl=new deck.Deck({parent:$('map'),
  controller:true,views:new deck.MapView({repeat:false}),onViewStateChange:({viewState})=>{Z=viewState.zoom},
  effects:[new deck.LightingEffect({a:new deck.AmbientLight({color:[255,255,255],intensity:1.1}),d:new deck.DirectionalLight({color:[255,245,225],intensity:1.6,direction:[-2,-5,-4]}),d2:new deck.DirectionalLight({color:[200,215,255],intensity:.5,direction:[3,2,-2]})})],
  getCursor:({isHovering,isDragging})=>isDragging?'grabbing':isHovering?'pointer':'grab',
- getTooltip:({object,layer})=>{if(!object)return null;const ts={fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'};if(layer.id==='lrts')return{text:`泰山板橋輕軌 ${object.n}\n${object.t}`,style:ts};if(layer.id==='lrt')return{text:'泰山板橋輕軌（規劃中）\n平面段，沿 2-7 號道路與合安路（2-4 號道路）',style:ts};if(layer.id==='lrtd')return{text:'泰山板橋輕軌（規劃中）\n確切路線未公布，此段為示意',style:ts};if(layer.id==='obld')return{text:(object.n||'現況建物')+(object.l?`・${object.l} 層`:'・樓層未標註'),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}};const p=layer.id==='vol'?object.p:layer.id==='ground'?object:null;if(!p)return null;const c=CALC.get(p.id);
+ getTooltip:({object,layer})=>{if(!object)return null;const ts={fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'};if(layer.id==='prj'){const I=PRJ_INFO[object.pr.name];return{text:`${object.pr.name}\n地上 11 層・設計容積率 ${I.far}%`,style:ts}}if(layer.id==='lrts')return{text:`泰山板橋輕軌 ${object.n}\n${object.t}`,style:ts};if(layer.id==='lrt')return{text:'泰山板橋輕軌（規劃中）\n平面段，沿 2-7 號道路與合安路（2-4 號道路）',style:ts};if(layer.id==='lrtd')return{text:'泰山板橋輕軌（規劃中）\n確切路線未公布，此段為示意',style:ts};if(layer.id==='obld')return{text:(object.n||'現況建物')+(object.l?`・${object.l} 層`:'・樓層未標註'),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}};const p=layer.id==='vol'?object.p:layer.id==='ground'?object:null;if(!p)return null;const c=CALC.get(p.id);
   return{text:(p.n||p.z)+(c&&!c.pub?`\n${c.floors} 層・容積率 ${fmt(c.far)}%`:''),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}}},
- onClick:({object,layer})=>{const p=object?(layer.id==='vol'?object.p:layer.id==='ground'?object:null):null;sel=p?p.id:null;info();render()}
+ onClick:({object,layer})=>{if(object&&layer.id==='prj'){sel='prj:'+object.pr.name;info();render();return}const p=object?(layer.id==='vol'?object.p:layer.id==='ground'?object:null):null;sel=p?p.id:null;info();render()}
 });
 async function get(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
 Promise.all([get('fuzhou.json'),get('osm.json')]).then(([d,o])=>{D=d;OSM=o;$('load').remove();legend();update()}).catch(e=>{$('load').textContent='圖資載入失敗：'+e.message});
