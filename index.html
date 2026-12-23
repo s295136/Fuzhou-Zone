@@ -281,7 +281,7 @@ function render(){
    getColor:d=>dk?(d.w>=11?[78,86,98]:[52,59,68]):(d.w>=11?[255,236,190]:[255,255,255]),updateTriggers:{getColor:dk}}),
   new deck.PathLayer({id:'orail',data:OSM.r,getPath:d=>d.g,getWidth:3,widthUnits:'meters',widthMinPixels:1.5,getColor:dk?[140,146,156]:[120,120,128]}),
   new deck.SolidPolygonLayer({id:'obld',data:OSM.b.filter(d=>d.i?S.bi:S.bo),extruded:true,pickable:true,getPolygon:d=>d.p,getElevation:d=>d.h,
-   getFillColor:d=>d.i?exCol(d,dk):(dk?[92,100,112,235]:[214,210,202,245]),material:{ambient:.5,diffuse:.55,shininess:8},updateTriggers:{getFillColor:dk}}),
+   getFillColor:d=>(d.i||d.sl)?exCol(d,dk):(dk?[92,100,112,235]:[214,210,202,245]),material:{ambient:.5,diffuse:.55,shininess:8},updateTriggers:{getFillColor:dk}}),
   new deck.SolidPolygonLayer({id:'depot',data:(D.depot||[]).filter(d=>S.bi||d.g==='viad'||d.g==='pond'),extruded:true,pickable:true,getPolygon:d=>d.hl?[d.p,...d.hl].map(r=>r.map(q=>[q[0],q[1],d.z])):d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,getFillColor:d=>dk?[d.c[0]*.45,d.c[1]*.48,d.c[2]*.55,245]:[...d.c,252],material:{ambient:.52,diffuse:.55,shininess:14},updateTriggers:{getFillColor:dk}}),
   new deck.PathLayer({id:'bnd',data:[D.boundary],getPath:d=>d,getColor:[...ink,200],getWidth:2,widthUnits:'pixels'}),
   new deck.PathLayer({id:'rings',data:Object.values(D.stations).flatMap(c=>[circle(c,300),circle(c,500)]),getPath:d=>d,getColor:[224,163,26,mode==='tod'?230:110],getWidth:1.5,widthUnits:'pixels',updateTriggers:{getColor:mode}}),
