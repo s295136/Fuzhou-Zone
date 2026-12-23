@@ -101,7 +101,7 @@ button,input,select{font:inherit;color:inherit}
    <label class="chk"><input type="checkbox" id="zg" checked>分區底色</label>
    <label class="chk"><input type="checkbox" id="bo" checked>計畫區外現況建物（OSM）</label>
    <label class="chk"><input type="checkbox" id="bi">計畫區內現況建物（國土測繪中心分棟建物）</label>
-   <label class="chk"><input type="checkbox" id="prj" checked>已核發建照建案</label>
+   <label class="chk"><input type="checkbox" id="prj" checked>建案（已核發建照／都更計畫）</label>
    <label class="chk"><input type="checkbox" id="lrt" checked>泰山板橋輕軌（規劃中）</label>
    <label class="chk"><input type="checkbox" id="anim" checked>輕軌列車動畫</label>
 
@@ -207,7 +207,7 @@ const LRT={
  st:[{id:'F21',n:'F21 浮洲',t:'轉乘臺鐵浮洲站',c:[121.44468,25.00375]},{id:'F22',n:'F22',t:'站位示意',c:[121.4472,25.00126]},{id:'F23',n:'F23 亞東醫院',t:'轉乘板南線',c:[121.45205,24.9984]}]};
 let BASE=[],raf=0;
 const EXIST=new Set(['第一種住宅區','國小用地','國中用地','高中用地','大專用地','大專用地兼供體育場使用','捷運系統用地']); // 以現況建物呈現，不推算量體
-const PRJ_INFO={'匯升宝蒔':{permit:'115板建字第00266號',date:'115 年 10 月 16 日',owner:'匯升建設',arch:'吳文益建築師事務所',lots:'力行段 1117、1118、1130、1130-1、1135-2、1135-5、1135-7、1135-8 地號',zone:'住宅區（再發展區）',site:1638.19,scale:'1 幢 1 棟，地上 11 層、地下 3 層，共 66 戶',h:38.85,bcr:27.48,far:222.13,gfa:7200.69,park:47}};
+const PRJ_INFO={'匯升宝蒔':{permit:'115板建字第00266號',date:'115 年 10 月 16 日',owner:'匯升建設',arch:'吳文益建築師事務所',lots:'力行段 1117、1118、1130、1130-1、1135-2、1135-5、1135-7、1135-8 地號',zone:'住宅區（再發展區）',site:1638.19,scale:'1 幢 1 棟，地上 11 層、地下 3 層，共 66 戶',h:38.85,bcr:27.48,far:222.13,gfa:7200.69,park:47,tip:'地上 11 層・設計容積率 222.13%'},'力行段408地號公辦都更':{sub:'都市更新事業計畫（公辦都更）・規劃中',tip:'A／B 棟 24 層、C／D／E 棟 30／28／26 層・允建容積率 450%',rows:[['基地位置','板橋區力行段 408 地號等 2 筆'],['使用分區','第一種商業區（建蔽 50%、容積 300%）'],['實施方式','全區重建・自行興建'],['__hr'],['基地面積','19,755.30 m²（5,975.98 坪）'],['規模','B4／30F SRC 造，2 幢 5 棟'],['前棟 A／B','1F 店鋪、2F 商場、3–8F 辦公、9–24F 出租住宅（270 戶）'],['後棟 C／D／E','1F 店鋪、1–2F 公服、2–30／28／26F 一般住宅（780 戶）'],['戶數','共 1,105 戶（住宅 1,050、店鋪 18、商場 1、辦公 36）'],['建物高度','A／B 棟 82.8 m，總樓高 84.9 m'],['__hr'],['都更容積獎勵','+50%（上限）'],['允建容積率','<b class="big">450%</b>'],['實設建蔽率','47.39%'],['允建容積','88,898.85 m²（26,891.90 坪）'],['車位','汽車 1,097、機車 1,352']],note:'量體依事業計畫簡報的配置圖、各層平面柱距與剖面重建：前棟 A／B 為 1–9 樓裙樓（約 103 × 27 m）上立兩座 24 層塔樓；後棟 C／D／E 為 1–2 樓連通基座上立三座塔樓（各約 34 × 26 m）。臨合安路退縮 10 m。後棟各層高度依總樓高 84.9 m 比例推估，屋頂框架為示意。數值以新北市政府核定公告之事業計畫為準。'}};
 const PRJ_COL=[56,150,255];
 let D=null,OSM=null,mode='zone',sel=null,deckgl=null;
 function read(){for(const i of ids){const e=$(i);S[i]=e.type==='checkbox'?e.checked:+e.value}
@@ -238,7 +238,7 @@ function calc(p){
  const built=Math.min(gfa,foot*floors),sale=built*S.sr*PING,units=sale/S.unit;
  return{R,near,base,baseNote,tod,todZone,ur,cd,tdr,lab,bonus,capped,far,gfa,foot,floors,hit,built,sale,units}}
 function shapes(p,c){
- const out=[];if(!c||c.exist)return out;
+ const out=[];if(!c||c.exist||p.rep)return out;
  const h=c.floors*(c.pub?4:S.flH);
  const pads=p.pads||[];
  if(!c.pub&&pads.length){
@@ -295,7 +295,7 @@ function render(){
   new deck.TextLayer({id:'lrtl',data:LRT.st,getPosition:d=>[...d.c,6],getText:d=>d.n,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:13,getColor:dk?[255,90,180]:[200,0,110],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},getPixelOffset:[12,0],getTextAnchor:'start',getAlignmentBaseline:'center',parameters:{depthTest:false},updateTriggers:{outlineColor:dk}})]:[]),
   ...(S.prj&&D.projects?[
   new deck.PathLayer({id:'prjsite',data:D.projects,getPath:d=>d.site.map(q=>[q[0],q[1],.6]),getColor:[...PRJ_COL,230],getWidth:2,widthUnits:'pixels'}),
-  new deck.SolidPolygonLayer({id:'prj',data:D.projects.flatMap(pr=>pr.parts.map(pt=>({pr,pt}))),extruded:true,pickable:true,getPolygon:d=>d.pt.p.map(q=>[q[0],q[1],d.pt.z]),getElevation:d=>d.pt.h,getFillColor:d=>sel==='prj:'+d.pr.name||!sel?[...PRJ_COL,250]:[...PRJ_COL,150],material:{ambient:.5,diffuse:.6,shininess:40},updateTriggers:{getFillColor:sel}}),
+  new deck.SolidPolygonLayer({id:'prj',data:D.projects.flatMap(pr=>pr.parts.map(pt=>({pr,pt}))),extruded:true,pickable:true,getPolygon:d=>d.pt.p.map(q=>[q[0],q[1],d.pt.z]),getElevation:d=>d.pt.h,getFillColor:d=>{const k=d.pt.c||PRJ_COL;return sel==='prj:'+d.pr.name||!sel?[...k,250]:[...k,150]},material:{ambient:.5,diffuse:.6,shininess:40},updateTriggers:{getFillColor:sel}}),
   new deck.TextLayer({id:'prjl',data:D.projects,getPosition:d=>[...d.c,56],getText:d=>d.name,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:14,getColor:dk?[140,200,255]:[20,100,210],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},parameters:{depthTest:false},updateTriggers:{getColor:dk,outlineColor:dk}})]:[]),
   new deck.PolygonLayer({id:'sel',data:sel?D.plots.filter(p=>p.id===sel):[],getPolygon:d=>d.p,filled:false,stroked:true,getLineColor:[224,163,26],getLineWidth:3,lineWidthUnits:'pixels'}),
   new deck.ScatterplotLayer({id:'st',data:Object.entries(D.stations),getPosition:d=>d[1],getRadius:7,radiusUnits:'pixels',getFillColor:[224,163,26],getLineColor:bgc,stroked:true,lineWidthMinPixels:2}),
@@ -411,6 +411,7 @@ function info(){
  el.innerHTML=h;el.hidden=false;$('x').onclick=()=>{sel=null;info();render()}}
 function prjInfo(name){
  const I=PRJ_INFO[name],el=$('info'),p=D.plots.find(x=>x.proj===name),c=p&&CALC.get(p.id);
+ if(I.rows){let h=`<button id="x" aria-label="關閉">×</button><h2>${name}</h2><div class="sub">${I.sub}</div><dl>`;for(const r of I.rows)h+=r[0]==='__hr'?'<hr>':`<dt>${r[0]}</dt><dd>${r[1]}</dd>`;if(c&&!c.pub)h+=`<hr><dt>所在街廓原模擬容積率</dt><dd>${fmt(c.far)}%</dd>`;h+=`</dl><p class="note">${I.note}</p>`;el.innerHTML=h;el.hidden=false;$('x').onclick=()=>{sel=null;info();render()};return}
  let h=`<button id="x" aria-label="關閉">×</button><h2>${name}</h2><div class="sub">已核發建照・${I.permit}</div><dl>`;
  h+=`<dt>發照日期</dt><dd>${I.date}</dd><dt>起造人</dt><dd>${I.owner}</dd><dt>設計人</dt><dd>${I.arch}</dd><dt>使用分區</dt><dd>${I.zone}</dd>`;
  h+=`<hr><dt>基地面積</dt><dd>${fmt(I.site,2)} m²（${fmt(I.site*PING,1)} 坪）</dd><dt>規模</dt><dd>${I.scale}</dd><dt>建物高度</dt><dd>${I.h} m</dd>`;
@@ -429,7 +430,7 @@ deckgl=new deck.Deck({parent:$('map'),
  controller:true,views:new deck.MapView({repeat:false}),onViewStateChange:({viewState})=>{Z=viewState.zoom},
  effects:[new deck.LightingEffect({a:new deck.AmbientLight({color:[255,255,255],intensity:1.1}),d:new deck.DirectionalLight({color:[255,245,225],intensity:1.6,direction:[-2,-5,-4]}),d2:new deck.DirectionalLight({color:[200,215,255],intensity:.5,direction:[3,2,-2]})})],
  getCursor:({isHovering,isDragging})=>isDragging?'grabbing':isHovering?'pointer':'grab',
- getTooltip:({object,layer})=>{if(!object)return null;const ts={fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'};if(layer.id==='prj'){const I=PRJ_INFO[object.pr.name];return{text:`${object.pr.name}\n地上 11 層・設計容積率 ${I.far}%`,style:ts}}if(layer.id==='depot')return{text:object.n+(object.n.includes('駐車棚')?'\n開放式棚架，約 320 × 110 m':object.n.includes('檢修工廠')?'\n雙跨鋼構廠房＋東側辦公附屬棟':''),style:ts};if(layer.id==='lrts')return{text:`泰山板橋輕軌 ${object.n}\n${object.t}`,style:ts};if(layer.id==='lrt')return{text:'泰山板橋輕軌（規劃中）\n平面段，沿 2-7 號道路與合安路（2-4 號道路）',style:ts};if(layer.id==='lrtd')return{text:'泰山板橋輕軌（規劃中）\n確切路線未公布，此段為示意',style:ts};if(layer.id==='obld')return{text:(object.n||'現況建物')+(object.l?`・${object.l} 層・約 ${Math.round(object.h)} m`+(object.fs==='n'?'\n樓層：國土測繪中心樓層數圖層':''):`・樓層不明，以約 ${object.h} m 示意`),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}};const p=layer.id==='vol'?object.p:layer.id==='ground'?object:null;if(!p)return null;const c=CALC.get(p.id);
+ getTooltip:({object,layer})=>{if(!object)return null;const ts={fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'};if(layer.id==='prj'){const I=PRJ_INFO[object.pr.name];return{text:`${object.pr.name}\n${I.tip}`,style:ts}}if(layer.id==='depot')return{text:object.n+(object.n.includes('駐車棚')?'\n開放式棚架，約 320 × 110 m':object.n.includes('檢修工廠')?'\n雙跨鋼構廠房＋東側辦公附屬棟':''),style:ts};if(layer.id==='lrts')return{text:`泰山板橋輕軌 ${object.n}\n${object.t}`,style:ts};if(layer.id==='lrt')return{text:'泰山板橋輕軌（規劃中）\n平面段，沿 2-7 號道路與合安路（2-4 號道路）',style:ts};if(layer.id==='lrtd')return{text:'泰山板橋輕軌（規劃中）\n確切路線未公布，此段為示意',style:ts};if(layer.id==='obld')return{text:(object.n||'現況建物')+(object.l?`・${object.l} 層・約 ${Math.round(object.h)} m`+(object.fs==='n'?'\n樓層：國土測繪中心樓層數圖層':''):`・樓層不明，以約 ${object.h} m 示意`),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}};const p=layer.id==='vol'?object.p:layer.id==='ground'?object:null;if(!p)return null;const c=CALC.get(p.id);
   return{text:(p.n||p.z)+(c&&!c.pub&&!c.exist?`\n${c.floors} 層・容積率 ${fmt(c.far)}%`:''),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}}},
  onClick:({object,layer})=>{if(object&&layer.id==='prj'){sel='prj:'+object.pr.name;info();render();return}const p=object?(layer.id==='vol'?object.p:layer.id==='ground'?object:null):null;sel=p?p.id:null;info();render()}
 });
