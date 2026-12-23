@@ -163,10 +163,10 @@ button,input,select{font:inherit;color:inherit}
   <li>獎勵：耐震標章 3%、無障礙 1–3%、低碳 3–8%，另可依施行細則申請綠建築、智慧建築獎勵；綜合設計僅商業區、上限 10%；除再發展地區外不得適用都更獎勵。</li>
   <li>TOD 增額容積依新北市 56 處場站土管（第三階段，115 年 5 月）：場站 150、200 或 300m 內上限為基準容積 50%，整體開發地區 500m 內上限 20%；增額容積、容積移轉與各項獎勵合計不得超過基準容積 100%。本頁以街廓到車站的直線距離估算，實際適用街廓以附圖 1-45、1-46 為準。</li>
   <li>合宜住宅區另有細部計畫：住宅區建蔽率 40%、容積率 240%，加計獎勵後不得超過 350%，且不得申請容積移轉；商業區建蔽率 50%、容積率 300%。合宜住宅已興建完成，因此不推算量體，改以現況建物呈現。</li>
-  <li>已開發用地：合宜住宅區、國小、國中、高中用地（華僑高中）、大專用地（臺灣藝術大學）及大專用地兼供體育場使用，以 OpenStreetMap 的現況建物呈現，不推算法規量體、不列入統計。OSM 未標註樓層的建物一律以約 10 公尺示意。大觀國中、大觀國小及華僑高中 OSM 缺漏的建物，依衛星影像（Esri World Imagery）描繪輪廓、參考實景照片判斷樓層，每層以 3.6 公尺計。臺藝大體育場用地沒有建物資料，只顯示平面。</li>
+  <li>已開發用地：合宜住宅區、國小、國中、高中用地（華僑高中）、大專用地（臺灣藝術大學）及大專用地兼供體育場使用，以 OpenStreetMap 的現況建物呈現，不推算法規量體、不列入統計。大觀國中、大觀國小及華僑高中 OSM 缺漏的建物，依衛星影像（Esri World Imagery）描繪輪廓、參考實景照片判斷樓層。臺藝大體育場用地沒有建物資料，只顯示平面。</li>
   <li>車站專用區的強度在計畫書中沒有明列，暫以建蔽率 70%、容積率 200% 推定。</li>
   <li>塔樓配置：在街廓退縮 4–6m 後排入板狀或方形塔樓，依建蔽實現率決定棟數與樓層；退縮、棟距、日照與停車都沒有逐一檢討。</li>
-  <li>底圖與現況建物：OpenStreetMap（2026 年 12 月擷取，© OpenStreetMap contributors，ODbL）。約 1/6 的建物有標註樓層；未標註者一律以約 10 公尺示意，不代表實際高度。</li>
+  <li>底圖與現況建物：OpenStreetMap（2026 年 12 月擷取，© OpenStreetMap contributors，ODbL）。樓層優先採用國土測繪圖資服務雲「樓層數（參考用）」圖層（依建物登記樓層數，2026 年 12 月擷取），其次為 OSM 標註；建物高度一律以每層 3 公尺計。兩者都沒有樓層的建物以約 10 公尺示意，不代表實際高度。</li>
   <li>泰山板橋輕軌：全長約 10.38 公里、14 站，目前仍在可行性研究階段，尚未核定。浮洲段依細部計畫書「泰板輕軌行經 2-4 號道路（全線）、2-7 號道路（鐵路至 2-4 號道路）」的文字，沿道路用地中心線繪製（實線）；跨越湳仔溝到亞東醫院站、以及往北跨越鐵路的路段沒有公開圖資，以虛線示意。F22 的站位也是示意。</li>
   <li>列車動畫：車頭加 5 節車廂、約 42 公尺長（地圖拉遠時會放大顯示，以免看不到），依示意時刻表在各站停靠；行駛速度約為實際的六倍，只用來呈現路線與街廓的關係，不代表營運班距。</li>
   <li>已核發建照建案：匯升宝蒔（115板建字第00266號）。基地依地籍圖資（twland）繪製；1135-7、1135-8 兩筆合計 8.5 m² 無圖資。量體依各樓層平面圖（1～11 樓、屋突 1～3 層）的尺寸標註重建，外輪廓含陽台與花台；建築在基地內的精確位置為推估。</li>
@@ -424,7 +424,7 @@ deckgl=new deck.Deck({parent:$('map'),
  controller:true,views:new deck.MapView({repeat:false}),onViewStateChange:({viewState})=>{Z=viewState.zoom},
  effects:[new deck.LightingEffect({a:new deck.AmbientLight({color:[255,255,255],intensity:1.1}),d:new deck.DirectionalLight({color:[255,245,225],intensity:1.6,direction:[-2,-5,-4]}),d2:new deck.DirectionalLight({color:[200,215,255],intensity:.5,direction:[3,2,-2]})})],
  getCursor:({isHovering,isDragging})=>isDragging?'grabbing':isHovering?'pointer':'grab',
- getTooltip:({object,layer})=>{if(!object)return null;const ts={fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'};if(layer.id==='prj'){const I=PRJ_INFO[object.pr.name];return{text:`${object.pr.name}\n地上 11 層・設計容積率 ${I.far}%`,style:ts}}if(layer.id==='lrts')return{text:`泰山板橋輕軌 ${object.n}\n${object.t}`,style:ts};if(layer.id==='lrt')return{text:'泰山板橋輕軌（規劃中）\n平面段，沿 2-7 號道路與合安路（2-4 號道路）',style:ts};if(layer.id==='lrtd')return{text:'泰山板橋輕軌（規劃中）\n確切路線未公布，此段為示意',style:ts};if(layer.id==='obld')return{text:(object.n||'現況建物')+(object.l?`・${object.l} 層`:'・樓層未標註'),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}};const p=layer.id==='vol'?object.p:layer.id==='ground'?object:null;if(!p)return null;const c=CALC.get(p.id);
+ getTooltip:({object,layer})=>{if(!object)return null;const ts={fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'};if(layer.id==='prj'){const I=PRJ_INFO[object.pr.name];return{text:`${object.pr.name}\n地上 11 層・設計容積率 ${I.far}%`,style:ts}}if(layer.id==='lrts')return{text:`泰山板橋輕軌 ${object.n}\n${object.t}`,style:ts};if(layer.id==='lrt')return{text:'泰山板橋輕軌（規劃中）\n平面段，沿 2-7 號道路與合安路（2-4 號道路）',style:ts};if(layer.id==='lrtd')return{text:'泰山板橋輕軌（規劃中）\n確切路線未公布，此段為示意',style:ts};if(layer.id==='obld')return{text:(object.n||'現況建物')+(object.l?`・${object.l} 層・約 ${Math.round(object.h)} m`+(object.fs==='n'?'\n樓層：國土測繪中心樓層數圖層':''):'・樓層未標註'),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}};const p=layer.id==='vol'?object.p:layer.id==='ground'?object:null;if(!p)return null;const c=CALC.get(p.id);
   return{text:(p.n||p.z)+(c&&!c.pub&&!c.exist?`\n${c.floors} 層・容積率 ${fmt(c.far)}%`:''),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}}},
  onClick:({object,layer})=>{if(object&&layer.id==='prj'){sel='prj:'+object.pr.name;info();render();return}const p=object?(layer.id==='vol'?object.p:layer.id==='ground'?object:null):null;sel=p?p.id:null;info();render()}
 });
