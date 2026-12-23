@@ -280,9 +280,9 @@ function render(){
   new deck.PathLayer({id:'oroad',data:OSM.h.filter(d=>!(d.br&&String(d.t).startsWith('trunk'))),getPath:d=>d.g,getWidth:d=>d.w,widthUnits:'meters',widthMinPixels:1,capRounded:true,jointRounded:true,
    getColor:d=>dk?(d.w>=11?[78,86,98]:[52,59,68]):(d.w>=11?[255,236,190]:[255,255,255]),updateTriggers:{getColor:dk}}),
   new deck.PathLayer({id:'orail',data:OSM.r,getPath:d=>d.g,getWidth:3,widthUnits:'meters',widthMinPixels:1.5,getColor:dk?[140,146,156]:[120,120,128]}),
-  new deck.SolidPolygonLayer({id:'obld',data:OSM.b.filter(d=>d.i?(S.bi||EXIST.has(d.z)):S.bo),extruded:true,pickable:true,getPolygon:d=>d.p,getElevation:d=>d.h,
+  new deck.SolidPolygonLayer({id:'obld',data:OSM.b.filter(d=>d.i?S.bi:S.bo),extruded:true,pickable:true,getPolygon:d=>d.p,getElevation:d=>d.h,
    getFillColor:d=>d.i?exCol(d,dk):(dk?[92,100,112,235]:[214,210,202,245]),material:{ambient:.5,diffuse:.55,shininess:8},updateTriggers:{getFillColor:dk}}),
-  new deck.SolidPolygonLayer({id:'depot',data:D.depot||[],extruded:true,pickable:true,getPolygon:d=>d.hl?[d.p,...d.hl].map(r=>r.map(q=>[q[0],q[1],d.z])):d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,getFillColor:d=>dk?[d.c[0]*.45,d.c[1]*.48,d.c[2]*.55,245]:[...d.c,252],material:{ambient:.52,diffuse:.55,shininess:14},updateTriggers:{getFillColor:dk}}),
+  new deck.SolidPolygonLayer({id:'depot',data:(D.depot||[]).filter(d=>S.bi||d.g==='viad'||d.g==='pond'),extruded:true,pickable:true,getPolygon:d=>d.hl?[d.p,...d.hl].map(r=>r.map(q=>[q[0],q[1],d.z])):d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,getFillColor:d=>dk?[d.c[0]*.45,d.c[1]*.48,d.c[2]*.55,245]:[...d.c,252],material:{ambient:.52,diffuse:.55,shininess:14},updateTriggers:{getFillColor:dk}}),
   new deck.PathLayer({id:'bnd',data:[D.boundary],getPath:d=>d,getColor:[...ink,200],getWidth:2,widthUnits:'pixels'}),
   new deck.PathLayer({id:'rings',data:Object.values(D.stations).flatMap(c=>[circle(c,300),circle(c,500)]),getPath:d=>d,getColor:[224,163,26,mode==='tod'?230:110],getWidth:1.5,widthUnits:'pixels',updateTriggers:{getColor:mode}}),
   new deck.SolidPolygonLayer({id:'vol',data:vols,extruded:true,pickable:true,getPolygon:d=>d.poly,getElevation:d=>d.h,
@@ -439,6 +439,5 @@ async function get(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return 
 Promise.all([get('fuzhou.json'),get('osm.json')]).then(([d,o])=>{D=d;OSM=o;$('load').remove();legend();update()}).catch(e=>{$('load').textContent='圖資載入失敗：'+e.message});
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
