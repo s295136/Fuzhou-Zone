@@ -178,6 +178,7 @@ button,input,select{font:inherit;color:inherit}
 
 <script src="https://unpkg.com/deck.gl@8.9.35/dist.min.js"></script>
 <script>
+let GPL=[];
 {
 const $=i=>document.getElementById(i);
 const RULES={
@@ -265,7 +266,7 @@ function legend(){
  else it=[[[224,163,26],'核心區 ≤300m（上限 50%）'],[[240,214,140],'擴大區 300–500m（上限 20%）'],[[150,156,166],'範圍外或不適用']];
  $('legend').innerHTML=it.map(([c,t])=>`<span><i style="background:rgb(${c})"></i>${t}</span>`).join('')}
 let CALC=new Map();
-function compute(){CALC=new Map();for(const p of D.plots)CALC.set(p.id,calc(p))}
+function compute(){CALC=new Map();GPL=D.plots.flatMap(p=>p.gp?p.gp.map(g=>Object.assign(Object.create(p),{p:g})):[p]);for(const p of D.plots)CALC.set(p.id,calc(p))}
 function render(){
  if(!D)return;
  const dk=isDark(),ink=dk?[238,240,242]:[22,24,28],bgc=dk?[17,21,26]:[243,241,234];
@@ -274,15 +275,16 @@ function render(){
   new deck.SolidPolygonLayer({id:'ogreen',data:OSM.g,getPolygon:d=>d.p,getFillColor:dk?[34,52,36]:[205,226,192]}),
   new deck.SolidPolygonLayer({id:'owater',data:OSM.w.filter(d=>d.poly),getPolygon:d=>d.p,getFillColor:dk?[28,54,80]:[170,203,230]}),
   new deck.PathLayer({id:'oriver',data:OSM.w.filter(d=>!d.poly),getPath:d=>d.g,getWidth:d=>d.w,widthMinPixels:1,getColor:dk?[28,54,80]:[170,203,230],capRounded:true}),
-  new deck.PolygonLayer({id:'ground',data:D.plots,getPolygon:d=>d.p,stroked:true,filled:true,pickable:true,
+  new deck.PolygonLayer({id:'ground',data:GPL,getPolygon:d=>d.p,stroked:true,filled:true,pickable:true,
    getFillColor:d=>{if(!S.zg)return[0,0,0,0];const g=gcat(d.z);if(g==='road')return[0,0,0,0];const c=g==='res'||g==='com'?RULES[d.z].col:GROUND[g];return[...c,g==='res'||g==='com'?(dk?80:65):(dk?90:80)]},
    getLineColor:[...ink,S.zg?45:0],lineWidthMinPixels:.5,updateTriggers:{getFillColor:[dk,S.zg],getLineColor:[dk,S.zg]}}),
-  new deck.PathLayer({id:'oroad',data:OSM.h.filter(d=>!(d.br&&String(d.t).startsWith('trunk'))),getPath:d=>d.g,getWidth:d=>d.w,widthUnits:'meters',widthMinPixels:1,capRounded:true,jointRounded:true,
+  new deck.PathLayer({id:'oroad',data:OSM.h.filter(d=>!d.bd&&!(d.br&&String(d.t).startsWith('trunk'))),getPath:d=>d.g,getWidth:d=>d.w,widthUnits:'meters',widthMinPixels:1,capRounded:true,jointRounded:true,
    getColor:d=>dk?(d.w>=11?[78,86,98]:[52,59,68]):(d.w>=11?[255,236,190]:[255,255,255]),updateTriggers:{getColor:dk}}),
   new deck.PathLayer({id:'orail',data:OSM.r,getPath:d=>d.g,getWidth:3,widthUnits:'meters',widthMinPixels:1.5,getColor:dk?[140,146,156]:[120,120,128]}),
   new deck.SolidPolygonLayer({id:'obld',data:OSM.b.filter(d=>d.i?S.bi:S.bo),extruded:true,pickable:true,getPolygon:d=>d.p,getElevation:d=>d.h,
-   getFillColor:d=>(d.i||d.sl)?exCol(d,dk):(dk?[92,100,112,235]:[214,210,202,245]),material:{ambient:.5,diffuse:.55,shininess:8},updateTriggers:{getFillColor:dk}}),
-  new deck.SolidPolygonLayer({id:'depot',data:(D.depot||[]).filter(d=>S.bi||d.g==='viad'||d.g==='pond'),extruded:true,pickable:true,getPolygon:d=>d.hl?[d.p,...d.hl].map(r=>r.map(q=>[q[0],q[1],d.z])):d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,getFillColor:d=>dk?[d.c[0]*.45,d.c[1]*.48,d.c[2]*.55,245]:[...d.c,252],material:{ambient:.52,diffuse:.55,shininess:14},updateTriggers:{getFillColor:dk}}),
+   getFillColor:d=>d.lm?(dk?[176,140,82,245]:[226,190,120,250]):(d.i||d.sl)?exCol(d,dk):(dk?[92,100,112,235]:[214,210,202,245]),material:{ambient:.5,diffuse:.55,shininess:8},updateTriggers:{getFillColor:dk}}),
+  new deck.SolidPolygonLayer({id:'depot',data:(D.depot||[]).filter(d=>S.bi||['viad','pond','tra','hsr','trench','hd','mrt'].includes(d.g)),extruded:true,pickable:true,getPolygon:d=>d.hl?[d.p,...d.hl].map(r=>r.map(q=>[q[0],q[1],d.z])):d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,getFillColor:d=>dk?[d.c[0]*.45,d.c[1]*.48,d.c[2]*.55,245]:[...d.c,252],material:{ambient:.52,diffuse:.55,shininess:14},updateTriggers:{getFillColor:dk}}),
+  new deck.TextLayer({id:'lmk',data:(D.lmk||[]).filter(d=>d.mrt||S.bo),getPosition:d=>[...d.c,d.z],getText:d=>d.t,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:d=>d.mrt?15:12,getColor:d=>d.mrt?[40,96,176,255]:ink,outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},billboard:true,updateTriggers:{getColor:dk,outlineColor:dk}}),
   new deck.PathLayer({id:'bnd',data:[D.boundary],getPath:d=>d,getColor:[...ink,200],getWidth:2,widthUnits:'pixels'}),
   new deck.PathLayer({id:'rings',data:Object.values(D.stations).flatMap(c=>[circle(c,300),circle(c,500)]),getPath:d=>d,getColor:[224,163,26,mode==='tod'?230:110],getWidth:1.5,widthUnits:'pixels',updateTriggers:{getColor:mode}}),
   new deck.SolidPolygonLayer({id:'vol',data:vols,extruded:true,pickable:true,getPolygon:d=>d.poly,getElevation:d=>d.h,
@@ -431,7 +433,7 @@ deckgl=new deck.Deck({parent:$('map'),
  controller:true,views:new deck.MapView({repeat:false}),onViewStateChange:({viewState})=>{Z=viewState.zoom},
  effects:[new deck.LightingEffect({a:new deck.AmbientLight({color:[255,255,255],intensity:1.1}),d:new deck.DirectionalLight({color:[255,245,225],intensity:1.6,direction:[-2,-5,-4]}),d2:new deck.DirectionalLight({color:[200,215,255],intensity:.5,direction:[3,2,-2]})})],
  getCursor:({isHovering,isDragging})=>isDragging?'grabbing':isHovering?'pointer':'grab',
- getTooltip:({object,layer})=>{if(!object)return null;const ts={fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'};if(layer.id==='prj'){const I=PRJ_INFO[object.pr.name];return{text:`${object.pr.name}\n${I.tip}`,style:ts}}if(layer.id==='depot')return{text:object.n+(object.n.includes('駐車棚')?'\n開放式棚架，約 320 × 110 m':object.n.includes('檢修工廠')?'\n雙跨鋼構廠房＋東側辦公附屬棟':''),style:ts};if(layer.id==='lrts')return{text:`泰山板橋輕軌 ${object.n}\n${object.t}`,style:ts};if(layer.id==='lrt')return{text:'泰山板橋輕軌（規劃中）\n平面段，沿 2-7 號道路與合安路（2-4 號道路）',style:ts};if(layer.id==='lrtd')return{text:'泰山板橋輕軌（規劃中）\n確切路線未公布，此段為示意',style:ts};if(layer.id==='obld')return{text:(object.n||'現況建物')+(object.l?`・${object.l} 層・約 ${Math.round(object.h)} m`+(object.fs==='n'?'\n樓層：國土測繪中心樓層數圖層':''):`・樓層不明，以約 ${object.h} m 示意`),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}};const p=layer.id==='vol'?object.p:layer.id==='ground'?object:null;if(!p)return null;const c=CALC.get(p.id);
+ getTooltip:({object,layer})=>{if(!object)return null;const ts={fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'};if(layer.id==='prj'){const I=PRJ_INFO[object.pr.name];return{text:`${object.pr.name}\n${I.tip}`,style:ts}}if(layer.id==='depot')return{text:object.n+(object.n.includes('駐車棚')?'\n開放式棚架，約 320 × 110 m':object.n.includes('檢修工廠')?'\n雙跨鋼構廠房＋東側辦公附屬棟':''),style:ts};if(layer.id==='lrts')return{text:`泰山板橋輕軌 ${object.n}\n${object.t}`,style:ts};if(layer.id==='lrt')return{text:'泰山板橋輕軌（規劃中）\n平面段，沿 2-7 號道路與合安路（2-4 號道路）',style:ts};if(layer.id==='lrtd')return{text:'泰山板橋輕軌（規劃中）\n確切路線未公布，此段為示意',style:ts};if(layer.id==='obld')return{text:(object.n||'現況建物')+(object.l?`・${object.l} 層・約 ${Math.round(object.h)} m`+(object.src?'\n'+object.src:object.fs==='n'?'\n樓層：國土測繪中心樓層數圖層':''):`・樓層不明，以約 ${object.h} m 示意`),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}};const p=layer.id==='vol'?object.p:layer.id==='ground'?object:null;if(!p)return null;const c=CALC.get(p.id);
   return{text:(p.n||p.z)+(c&&!c.pub&&!c.exist?`\n${c.floors} 層・容積率 ${fmt(c.far)}%`:''),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}}},
  onClick:({object,layer})=>{if(object&&layer.id==='prj'){sel='prj:'+object.pr.name;info();render();return}const p=object?(layer.id==='vol'?object.p:layer.id==='ground'?object:null):null;sel=p?p.id:null;info();render()}
 });
