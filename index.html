@@ -99,11 +99,12 @@ button,input,select{font:inherit;color:inherit}
    <h3>圖層</h3>
    <label class="chk"><input type="checkbox" id="sim" checked>法規推算量體</label>
    <label class="chk"><input type="checkbox" id="zg" checked>分區底色</label>
+   <label class="chk"><input type="checkbox" id="xbz" checked>範圍光暈（新板特區、匯升宝蒔）</label>
    <label class="chk"><input type="checkbox" id="bo" checked>計畫區外現況建物（OSM）</label>
    <label class="chk"><input type="checkbox" id="bi">計畫區內現況建物（國土測繪中心分棟建物）</label>
    <label class="chk"><input type="checkbox" id="prj" checked>建案（已核發建照／都更計畫）</label>
    <label class="chk"><input type="checkbox" id="lrt" checked>泰山板橋輕軌（規劃中）</label>
-   <label class="chk"><input type="checkbox" id="anim" checked>輕軌列車動畫</label>
+   <label class="chk"><input type="checkbox" id="anim" checked>動畫（輕軌、藍皮火車、台65車流）</label>
 
    <h3>量體假設</h3>
    <div class="row"><label for="cov">建蔽實現率</label><output id="covO"></output><input type="range" id="cov" min="30" max="100" step="5" value="50"><small>實際建築面積占法定建蔽率的比例。高樓住宅通常 50–65%。</small></div>
@@ -199,7 +200,7 @@ const ROOF=[[176,190,186],[196,120,112],[150,170,182],[205,200,186],[160,178,150
 function exCol(d,dk){if(dk)return d.l>=10?[150,158,170,245]:[92,100,112,235];if(d.l>=10)return[238,236,230,250];if(d.l>=3)return[222,214,202,250];
  if(d.e){const k=Math.abs(Math.round(d.p[0][0][0]*1e6+d.p[0][0][1]*1e6))%ROOF.length;return[...ROOF[k],250]}return[214,206,194,250]}
 function gcat(z){if(/道路|園道|鐵路/.test(z))return'road';if(/河川/.test(z))return'water';if(/公園|兒童|廣場/.test(z))return'green';const r=RULES[z];if(r&&!r.pub)return r.kind;return'pub'}
-const S={};const ids=['cov','maxF','flH','tod','lab','tdr','cd','ur','sr','unit','todOn','reUR','reDon','sim','zg','bo','bi','lrt','anim','prj'];
+const S={};const ids=['cov','maxF','flH','tod','lab','tdr','cd','ur','sr','unit','todOn','reUR','reDon','sim','zg','xbz','bo','bi','lrt','anim','prj'];
 const fmt=(v,d=0)=>v.toLocaleString('zh-TW',{maximumFractionDigits:d,minimumFractionDigits:d});
 const PING=0.3025;
 const LRT={
@@ -285,6 +286,13 @@ function render(){
    getFillColor:d=>d.lm?(dk?[176,140,82,245]:[226,190,120,250]):(d.i||d.sl)?exCol(d,dk):(dk?[92,100,112,235]:[214,210,202,245]),material:{ambient:.5,diffuse:.55,shininess:8},updateTriggers:{getFillColor:dk}}),
   new deck.SolidPolygonLayer({id:'depot',data:(D.depot||[]).filter(d=>S.bi||['viad','pond','tra','hsr','trench','hd','mrt'].includes(d.g)),extruded:true,pickable:true,getPolygon:d=>d.hl?[d.p,...d.hl].map(r=>r.map(q=>[q[0],q[1],d.z])):d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,getFillColor:d=>dk?[d.c[0]*.45,d.c[1]*.48,d.c[2]*.55,245]:[...d.c,252],material:{ambient:.52,diffuse:.55,shininess:14},updateTriggers:{getFillColor:dk}}),
   new deck.TextLayer({id:'lmk',data:(D.lmk||[]).filter(d=>d.mrt||S.bo),getPosition:d=>[...d.c,d.z],getText:d=>d.t,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:d=>d.mrt?15:12,getColor:d=>d.mrt?[40,96,176,255]:ink,outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},billboard:true,updateTriggers:{getColor:dk,outlineColor:dk}}),
+  ...(S.xbz&&D.glows?(()=>{const C={blue:dk?[[120,200,255],[90,170,255],[150,215,255]]:[[70,150,245],[60,140,240],[40,120,230]],gold:dk?[[255,205,110],[255,190,90],[255,220,140]]:[[245,170,40],[240,160,30],[220,140,20]],diamond:dk?[[200,235,255],[190,225,255],[235,245,255]]:[[150,205,255],[175,215,255],[120,170,245]]};const L=[];
+   for(const [gi,G] of D.glows.entries()){const c=C[G.col]||C.blue,n=16,st=G.h/n;
+    L.push(new deck.SolidPolygonLayer({id:'glf'+gi,data:[0],getPolygon:()=>G.o.map(q=>[q[0],q[1],0.15]),getFillColor:[...c[1],dk?46:38],extruded:false,pickable:false,parameters:{depthMask:false}}),
+     new deck.SolidPolygonLayer({id:'glg'+gi,data:Array.from({length:n},(_,k)=>k),getPolygon:k=>[G.o,G.i].map(r=>r.map(q=>[q[0],q[1],k*st])),extruded:true,getElevation:st,getFillColor:k=>{const t=k/n,al=Math.round((G.col==='diamond'?(dk?200:175):(dk?170:140))*Math.pow(1-t,G.col==='diamond'?1.3:1.8));if(G.col!=='diamond')return[...c[0],al];const A=dk?[200,240,255]:[120,205,255],B=dk?[235,215,255]:[190,160,255],W=[255,255,255],m=t<.15?t/.15:1;const rgb=A.map((v,i)=>Math.round(t<.15?W[i]*(1-m)+v*m:v*(1-(t-.15)/.85)+B[i]*((t-.15)/.85)));return[...rgb,al]},material:false,pickable:false,parameters:{depthMask:false}}),
+     new deck.PathLayer({id:'gll'+gi,data:[G.o],getPath:r=>r.map(q=>[q[0],q[1],0.3]),getColor:[...c[2],225],getWidth:3,widthUnits:'pixels'}),
+     new deck.TextLayer({id:'glt'+gi,data:[0],getPosition:()=>G.tz==='top'?[G.pos[0],G.pos[1],G.h+8]:G.pos,getText:()=>G.t,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:800,getSize:G.col==='gold'?15:18,getColor:[...c[2],255],outlineWidth:4,outlineColor:[...bgc,255],fontSettings:{sdf:true},billboard:true}))}
+   return L})():[]),
   new deck.PathLayer({id:'bnd',data:[D.boundary],getPath:d=>d,getColor:[...ink,200],getWidth:2,widthUnits:'pixels'}),
   new deck.PathLayer({id:'rings',data:Object.values(D.stations).flatMap(c=>[circle(c,300),circle(c,500)]),getPath:d=>d,getColor:[224,163,26,mode==='tod'?230:110],getWidth:1.5,widthUnits:'pixels',updateTriggers:{getColor:mode}}),
   new deck.SolidPolygonLayer({id:'vol',data:vols,extruded:true,pickable:true,getPolygon:d=>d.poly,getElevation:d=>d.h,
@@ -363,14 +371,72 @@ function trainLayers(sec){
   new deck.SolidPolygonLayer({id:'tcar',data:parts,extruded:true,getPolygon:d=>d.p,getElevation:d=>d.h,getFillColor:d=>d.c,material:{ambient:.62,diffuse:.5,shininess:48,specularColor:[140,140,140]}}),
   new deck.ScatterplotLayer({id:'tlamp',data:lamps,getPosition:d=>d.c,getRadius:.9*k,radiusUnits:'meters',radiusMinPixels:1.5,getFillColor:d=>[255,246,215,Math.round(240*d.a)],parameters:glow})
  ]}
+
+let BT=null;
+function btPrep(){if(BT||!D.traTrk)return BT;const K=Math.cos(25*Math.PI/180)*111320,KY2=110574;
+ BT=D.traTrk.map(tr=>{const c=[0];for(let i=1;i<tr.length;i++)c.push(c[i-1]+Math.hypot((tr[i][0]-tr[i-1][0])*K,(tr[i][1]-tr[i-1][1])*KY2));return{tr,c,L:c[c.length-1]}});return BT}
+function btAt(T,s){const c=T.c,tr=T.tr;let lo=0,hi=c.length-1;if(s<=0)return tr[0];if(s>=T.L)return tr[tr.length-1];while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<=s)lo=m;else hi=m}const f=(s-c[lo])/(c[hi]-c[lo]||1),a=tr[lo],b=tr[hi];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]}
+function blueTrains(t){const B=btPrep();if(!B)return[];const K=Math.cos(25*Math.PI/180)*111320,KY2=110574;const parts=[];
+ const CARS=[{L:17,loco:1},...Array.from({length:6},()=>({L:20}))];const tot=CARS.reduce((a,b)=>a+b.L+.8,0);
+ const NAVY=[22,46,118],BLUE=[38,88,172],WIN=[18,34,78],WH=[240,242,245],ROOF=[132,116,100],ROOF2=[150,136,120],YEL=[246,196,30],BLK=[30,30,32],UND=[48,50,54];
+ B.forEach((T,ti)=>{const v=11,cyc=T.L+tot+90;let head=((t*v+ti*cyc*.5)%cyc)-tot;const dir=ti===0?1:-1;
+  let off=0;for(const car of CARS){const sc=dir>0?head+tot-off-car.L/2:T.L-(head+tot-off-car.L/2);off+=car.L+.8;
+   if(sc<car.L/2||sc>T.L-car.L/2)continue;
+   const a=btAt(T,sc-car.L/2),b=btAt(T,sc+car.L/2),m=btAt(T,sc);const dx=(b[0]-a[0])*K,dy=(b[1]-a[1])*KY2,l=Math.hypot(dx,dy)||1,ux=dx/l*dir,uy=dy/l*dir,nx=-uy,ny=ux;
+   // u: along travel direction (+ = front), w: lateral
+   const box=(w0,w1,u0,u1,z,h,col)=>parts.push({p:[[u0,w0],[u1,w0],[u1,w1],[u0,w1]].map(([u,w])=>[m[0]+(ux*u+nx*w)/K,m[1]+(uy*u+ny*w)/KY2]),z,h,c:col});
+   const z0=m[2]+0.85,hl=car.L/2-.15;
+   box(-1.25,1.25,-hl+.5,hl-.5,z0+.3,.85,UND);
+   if(car.loco){
+    // long hood + cab at front
+    box(-1.15,1.15,-hl,hl-4.6,z0+1.15,2.55,NAVY);
+    box(-1.45,1.45,hl-4.6,hl-.6,z0+1.15,3.15,NAVY);
+    box(-1.47,1.47,hl-4.4,hl-.8,z0+3.0,.55,[40,62,110]);
+    box(-1.48,1.48,-hl,hl-.6,z0+2.05,.24,WH);
+    box(-1.5,1.5,-hl,hl,z0+1.15,.12,[90,96,104]);
+    box(-1.45,1.45,hl-.6,hl,z0+1.15,1.9,NAVY);
+    for(let k=0;k<6;k++)box(-1.46+k*.49,-1.46+(k+1)*.49,hl-.05,hl+.12,z0+.35,1.3,k%2?BLK:YEL);
+    box(-1.46,1.46,-hl-.12,-hl+.05,z0+.35,1.3,YEL);
+    box(-1.3,1.3,hl-4.4,hl-.8,z0+4.3,.15,[60,64,70]);
+   }else{
+    box(-1.45,1.45,-hl,hl,z0+1.15,2.65,BLUE);
+    box(-1.47,1.47,-hl+.6,hl-.6,z0+2.15,.8,WIN);
+    box(-1.48,1.48,-hl,hl,z0+1.95,.12,WH);
+    box(-1.42,1.42,-hl,hl,z0+3.8,.22,ROOF);
+    box(-1.0,1.0,-hl+.3,hl-.3,z0+4.02,.2,ROOF2);
+   }
+  }});
+ return[new deck.SolidPolygonLayer({id:'btcar',data:parts,extruded:true,getPolygon:d=>d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,getFillColor:d=>d.c,material:{ambient:.6,diffuse:.55,shininess:40,specularColor:[120,120,120]}})]}
+
+let CARS=null;
+function carPrep(){if(CARS||!D.t65)return CARS;const K=Math.cos(25*Math.PI/180)*111320,KY2=110574;let seed=12345;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const COLS=[[208,40,40],[24,24,26],[196,200,206],[112,118,126],[36,82,168],[236,190,30]];
+ const lanes=[];for(const ch of D.t65){const p=ch.p,c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+Math.hypot((p[i][0]-p[i-1][0])*K,(p[i][1]-p[i-1][1])*KY2));const L=c[c.length-1];
+  for(const off of[-3.6,0,3.6]){const v=15+rnd()*10,cars=[];let s=rnd()*30;while(s<L){const col=rnd()<.6?[246,247,248]:COLS[Math.floor(rnd()*COLS.length)];cars.push({s0:s,col,len:4.3+rnd()*.6});s+=(18+rnd()*rnd()*90)*2}
+   lanes.push({p,c,L,off,v,cars})}}
+ return CARS={lanes,K,KY2}}
+function carAt(ln,s){const c=ln.c,p=ln.p;let lo=0,hi=c.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<=s)lo=m;else hi=m}const f=(s-c[lo])/(c[hi]-c[lo]||1),a=p[lo],b=p[hi];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,b[0]-a[0],b[1]-a[1]]}
+function carLayers(t){const C=carPrep();if(!C)return[];const dk=isDark();const {K,KY2}=C;const body=[],lights=[];
+ for(const ln of C.lanes){for(const car of ln.cars){const s=(car.s0+ln.v*t)%ln.L;const q=carAt(ln,s);if(q[2]<0.5)continue;
+   let dx=q[3]*K,dy=q[4]*KY2;const l=Math.hypot(dx,dy)||1;const ux=dx/l,uy=dy/l,nx=uy,ny=-ux;
+   const cx=q[0]+nx*ln.off/K,cy=q[1]+ny*ln.off/KY2;const P=(u,w)=>[cx+(ux*u+nx*w)/K,cy+(uy*u+ny*w)/KY2];const hl=car.len/2;
+   body.push({p:[P(-hl,-.9),P(hl,-.9),P(hl,.9),P(-hl,.9)],z:q[2]+.28,h:.82,c:car.col});
+   body.push({p:[P(-hl*.55,-.78),P(hl*.35,-.78),P(hl*.35,.78),P(-hl*.55,.78)],z:q[2]+1.1,h:.5,c:car.col.map(v=>Math.round(v*.78))});
+   lights.push({c:[...P(hl+.05,-.6),q[2]+.75],w:1},{c:[...P(hl+.05,.6),q[2]+.75],w:1},{c:[...P(-hl-.05,-.62),q[2]+.8],w:0},{c:[...P(-hl-.05,.62),q[2]+.8],w:0});
+ }}
+ const glow={depthMask:false};
+ return[new deck.SolidPolygonLayer({id:'cars',data:body,extruded:true,getPolygon:d=>d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,getFillColor:d=>d.c,material:{ambient:.6,diffuse:.55,shininess:60,specularColor:[160,160,160]}}),
+  new deck.ScatterplotLayer({id:'carglow',data:lights.filter(d=>d.w),getPosition:d=>d.c,getRadius:1.1,radiusUnits:'meters',radiusMinPixels:2,getFillColor:[255,240,190,dk?120:70],parameters:glow}),
+  new deck.ScatterplotLayer({id:'carlamp',data:lights,getPosition:d=>d.c,getRadius:d=>d.w?.32:.22,radiusUnits:'meters',radiusMinPixels:1,getFillColor:d=>d.w?[255,250,225,255]:[230,30,30,230],parameters:glow})]}
 const still=matchMedia('(prefers-reduced-motion: reduce)');
 let t0=performance.now();
 function draw(){
  cancelAnimationFrame(raf);
- const on=S.lrt&&S.anim&&D;
- if(!on){deckgl.setProps({layers:BASE});return}
- if(still.matches){deckgl.setProps({layers:[...BASE,...trainLayers(LEGS[1].t0-1)]});return}
- const tick=now=>{deckgl.setProps({layers:[...BASE,...trainLayers((now-t0)/1000)]});raf=requestAnimationFrame(tick)};
+ const on=S.anim&&D;
+ const TL=t=>[...(S.lrt?trainLayers(t):[]),...blueTrains(t),...carLayers(t)];
+ if(!on){deckgl.setProps({layers:D?[...BASE,...carLayers(0)]:BASE});return}
+ if(still.matches){deckgl.setProps({layers:[...BASE,...(S.lrt?trainLayers(LEGS[1].t0-1):[]),...blueTrains(30),...carLayers(0)]});return}
+ const tick=now=>{deckgl.setProps({layers:[...BASE,...TL((now-t0)/1000)]});raf=requestAnimationFrame(tick)};
  raf=requestAnimationFrame(tick)}
 still.addEventListener('change',draw);
 function stats(){
