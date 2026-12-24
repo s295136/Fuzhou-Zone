@@ -32,7 +32,20 @@ button,input,select{font:inherit;color:inherit}
 #wxp{position:absolute;top:12px;right:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;min-width:200px;max-width:260px;box-shadow:0 6px 20px #0002;z-index:3}
 #wxp .wxh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
 #wxp select{font:inherit;font-size:13px;padding:3px 6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:inherit}
-#wxt{color:var(--mute);line-height:1.5}
+#tset .trow{display:flex;justify-content:space-between;align-items:center;margin:4px 0}
+#tset input[type=date]{font:inherit;font-size:12.5px;padding:2px 4px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit}
+#tlab{font-weight:700;font-variant-numeric:tabular-nums}
+#thr{width:100%}
+#tset .tq{display:flex;gap:4px;margin-top:2px}
+#tset .tq button{flex:1;font:inherit;font-size:11px;padding:2px 0;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;cursor:pointer}
+#sunt{color:var(--mute);line-height:1.45;font-size:12.5px;margin-top:4px}
+#wxp{max-height:calc(100% - 24px);overflow:auto}
+#moonw{display:flex;gap:10px;align-items:center;margin-top:4px}
+#moonc{width:56px;height:56px;flex:none}
+#moont{color:var(--mute);line-height:1.45;font-size:12.5px}
+#moont b{color:inherit;font-size:13.5px}
+#nightov{position:absolute;inset:0;pointer-events:none;background:#06102a;opacity:0;transition:opacity .8s}
+#wxt,#tft{color:var(--mute);line-height:1.5}
 #wxt .big{font-size:20px;font-weight:700;color:var(--ink,inherit)}
 
 #load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;pointer-events:none}
@@ -85,8 +98,8 @@ button,input,select{font:inherit;color:inherit}
 <section id="stage">
  <div id="map"></div>
  <div id="load">載入圖資中…</div>
- <div id="wxdim"></div><canvas id="wxc"></canvas><div id="wxfog"></div><div id="wxflash"></div>
- <div id="wxp"><div class="wxh"><b>板橋天氣</b><select id="wxm" aria-label="天氣模式"><option value="live">即時</option><option value="clear">晴</option><option value="few">多雲</option><option value="overcast">陰</option><option value="rain">雨</option><option value="heavy">大雨</option><option value="storm">雷雨</option><option value="fog">霧</option></select></div><div id="wxt">讀取中…</div></div>
+ <div id="wxdim"></div><canvas id="wxc"></canvas><div id="wxfog"></div><div id="wxflash"></div><div id="nightov"></div>
+ <div id="wxp"><div class="wxh"><b>板橋天氣</b><select id="wxm" aria-label="天氣模式"><option value="live">即時</option><option value="clear">晴</option><option value="few">多雲</option><option value="overcast">陰</option><option value="rain">雨</option><option value="heavy">大雨</option><option value="storm">雷雨</option><option value="fog">霧</option></select></div><div id="wxt">讀取中…</div><div class="wxh" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><b>台65 車流</b><select id="tfm" aria-label="台65車流模式"><option value="off">離峰</option><option value="peak">尖峰</option><option value="jam">壅塞</option></select></div><div id="tft"></div><div class="wxh" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><b>日照與時間</b><select id="tmm" aria-label="場景時間"><option value="live">即時（台北時間）</option><option value="set">指定日期時間</option><option value="full">夜晚（滿月示範）</option><option value="new">夜晚（新月示範）</option></select></div><div id="tset" hidden><div class="trow"><input type="date" id="tdate" aria-label="日期"><span id="tlab">12:00</span></div><input type="range" id="thr" min="0" max="1439" step="5" value="720" aria-label="時間"><div class="tq"><button data-h="7">07:00</button><button data-h="9">09:00</button><button data-h="12">12:00</button><button data-h="15">15:00</button><button data-h="17">17:00</button></div></div><div id="sunt"></div><label class="chk" style="margin-top:4px"><input type="checkbox" id="shd" checked>建築投影（日照陰影）</label><div class="wxh" style="margin-top:6px"><b>月相</b></div><div id="moonw"><canvas id="moonc" width="112" height="112" aria-label="月相圖"></canvas><div id="moont"></div></div></div>
  <aside id="side">
   <div class="hd">
    <div id="kpi">
@@ -269,6 +282,7 @@ function volCol(p,c){
  if(mode==='floor')return floorCol(c.floors);
  if(mode==='tod')return c.todZone.startsWith('核心')?[224,163,26]:c.todZone.startsWith('擴大')?[240,214,140]:[150,156,166];
  return c.R.col}
+const ALWAYS_Z=new Set(['國小用地','國中用地','高中用地','大專用地','大專用地兼供體育場使用','社會福利設施用地','第一種住宅區']);
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
 function circle(c,m){const la=c[1]*Math.PI/180,out=[];for(let i=0;i<=64;i++){const a=i/64*Math.PI*2;out.push([c[0]+Math.cos(a)*m/(111320*Math.cos(la)),c[1]+Math.sin(a)*m/110574])}return out}
 function legend(){
@@ -293,9 +307,9 @@ function render(){
   new deck.PathLayer({id:'oroad',data:OSM.h.filter(d=>!d.bd&&!(d.br&&String(d.t).startsWith('trunk'))),getPath:d=>d.g,getWidth:d=>d.w,widthUnits:'meters',widthMinPixels:1,capRounded:true,jointRounded:true,
    getColor:d=>dk?(d.w>=11?[78,86,98]:[52,59,68]):(d.w>=11?[255,236,190]:[255,255,255]),updateTriggers:{getColor:dk}}),
   new deck.PathLayer({id:'orail',data:OSM.r,getPath:d=>d.g,getWidth:3,widthUnits:'meters',widthMinPixels:1.5,getColor:dk?[140,146,156]:[120,120,128]}),
-  new deck.SolidPolygonLayer({id:'obld',data:OSM.b.filter(d=>d.i?S.bi:S.bo),extruded:true,pickable:true,getPolygon:d=>d.p,getElevation:d=>d.h,
+  new deck.SolidPolygonLayer({id:'obld',data:OSM.b.filter(d=>d.i?(S.bi||ALWAYS_Z.has(d.z)):S.bo),extruded:true,pickable:true,getPolygon:d=>d.p,getElevation:d=>d.h,
    getFillColor:d=>d.lm?(dk?[176,140,82,245]:[226,190,120,250]):(d.i||d.sl)?exCol(d,dk):(dk?[92,100,112,235]:[214,210,202,245]),material:{ambient:.5,diffuse:.55,shininess:8},updateTriggers:{getFillColor:dk}}),
-  new deck.SolidPolygonLayer({id:'depot',data:(D.depot||[]).filter(d=>S.bi||['viad','pond','tra','hsr','trench','hd','mrt'].includes(d.g)),extruded:true,pickable:true,getPolygon:d=>d.hl?[d.p,...d.hl].map(r=>r.map(q=>[q[0],q[1],d.z])):d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,getFillColor:d=>dk?[d.c[0]*.45,d.c[1]*.48,d.c[2]*.55,245]:[...d.c,252],material:{ambient:.52,diffuse:.55,shininess:14},updateTriggers:{getFillColor:dk}}),
+  new deck.SolidPolygonLayer({id:'depot',data:(D.depot||[]).filter(d=>S.bi||['viad','pond','tra','hsr','trench','hd','mrt','hs','ntua','rj','cc','jh','es','res','yz'].includes(d.g)),extruded:true,pickable:true,getPolygon:d=>d.hl?[d.p,...d.hl].map(r=>r.map(q=>[q[0],q[1],d.z])):d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,getFillColor:d=>dk?[d.c[0]*.45,d.c[1]*.48,d.c[2]*.55,245]:[...d.c,252],material:{ambient:.52,diffuse:.55,shininess:14},updateTriggers:{getFillColor:dk}}),
   new deck.TextLayer({id:'lmk',data:(D.lmk||[]).filter(d=>d.mrt||S.bo),getPosition:d=>[...d.c,d.z],getText:d=>d.t,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:d=>d.mrt?15:12,getColor:d=>d.mrt?[40,96,176,255]:ink,outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},billboard:true,updateTriggers:{getColor:dk,outlineColor:dk}}),
   ...(S.xbz&&D.glows?(()=>{const C={blue:dk?[[120,200,255],[90,170,255],[150,215,255]]:[[70,150,245],[60,140,240],[40,120,230]],gold:dk?[[255,205,110],[255,190,90],[255,220,140]]:[[245,170,40],[240,160,30],[220,140,20]],diamond:dk?[[200,235,255],[190,225,255],[235,245,255]]:[[150,205,255],[175,215,255],[120,170,245]]};const L=[];
    for(const [gi,G] of D.glows.entries()){const c=C[G.col]||C.blue,n=16,st=G.h/n;
@@ -317,7 +331,8 @@ function render(){
   ...(S.prj&&D.projects?[
   new deck.PathLayer({id:'prjsite',data:D.projects,getPath:d=>d.site.map(q=>[q[0],q[1],.6]),getColor:[...PRJ_COL,230],getWidth:2,widthUnits:'pixels'}),
   new deck.SolidPolygonLayer({id:'prj',data:D.projects.flatMap(pr=>pr.parts.map(pt=>({pr,pt}))),extruded:true,pickable:true,getPolygon:d=>d.pt.p.map(q=>[q[0],q[1],d.pt.z]),getElevation:d=>d.pt.h,getFillColor:d=>{const k=d.pt.c||PRJ_COL;return sel==='prj:'+d.pr.name||!sel?[...k,250]:[...k,150]},material:{ambient:.5,diffuse:.6,shininess:40},updateTriggers:{getFillColor:sel}}),
-  new deck.TextLayer({id:'prjl',data:D.projects,getPosition:d=>[...d.c,56],getText:d=>d.name,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:14,getColor:dk?[140,200,255]:[20,100,210],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},parameters:{depthTest:false},updateTriggers:{getColor:dk,outlineColor:dk}})]:[]),
+  new deck.TextLayer({id:'prjl2',data:D.projects.filter(d=>d.name!=='匯升宝蒔'),getPosition:d=>[...d.c,30],getText:d=>d.name,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',getSize:12,getColor:[...ink,210],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},parameters:{depthTest:false},updateTriggers:{getColor:dk,outlineColor:dk}}),
+   new deck.TextLayer({id:'prjl',data:D.projects.filter(d=>d.name==='匯升宝蒔'),getPosition:d=>[...d.c,56],getText:d=>d.name,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:14,getColor:dk?[140,200,255]:[20,100,210],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},parameters:{depthTest:false},updateTriggers:{getColor:dk,outlineColor:dk}})]:[]),
   new deck.PolygonLayer({id:'sel',data:sel?D.plots.filter(p=>p.id===sel):[],getPolygon:d=>d.p,filled:false,stroked:true,getLineColor:[224,163,26],getLineWidth:3,lineWidthUnits:'pixels'}),
   new deck.ScatterplotLayer({id:'st',data:Object.entries(D.stations),getPosition:d=>d[1],getRadius:7,radiusUnits:'pixels',getFillColor:[224,163,26],getLineColor:bgc,stroked:true,lineWidthMinPixels:2}),
   new deck.TextLayer({id:'stl',data:Object.entries(D.stations),getPosition:d=>[...d[1],95],getText:d=>d[0],characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:15,getColor:ink,outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},getPixelOffset:[0,-16],billboard:true,updateTriggers:{getColor:dk,outlineColor:dk}}),
@@ -420,15 +435,17 @@ function blueTrains(t){const B=btPrep();if(!B)return[];const K=Math.cos(25*Math.
  return[new deck.SolidPolygonLayer({id:'btcar',data:parts,extruded:true,getPolygon:d=>d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,getFillColor:d=>d.c,material:{ambient:.6,diffuse:.55,shininess:40,specularColor:[120,120,120]}})]}
 
 let CARS=null;
-function carPrep(){if(CARS||!D.t65)return CARS;const K=Math.cos(25*Math.PI/180)*111320,KY2=110574;let seed=12345;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const TF={mode:'off'};
+const TFP={off:{n:'離峰',vs:[15,10],gap:[36,180],note:'車流順暢'},peak:{n:'尖峰',vs:[11,5],gap:[11,40],note:'車多，略有減速'},jam:{n:'壅塞',vs:[2.2,1.6],gap:[6.6,2.6],note:'走走停停'}};
+function carPrep(){if(CARS||!D.t65)return CARS;const M=TFP[TF.mode];const K=Math.cos(25*Math.PI/180)*111320,KY2=110574;let seed=12345;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  const COLS=[[208,40,40],[24,24,26],[196,200,206],[112,118,126],[36,82,168],[236,190,30]];
  const lanes=[];for(const ch of D.t65){const p=ch.p,c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+Math.hypot((p[i][0]-p[i-1][0])*K,(p[i][1]-p[i-1][1])*KY2));const L=c[c.length-1];
-  for(const off of[-3.6,0,3.6]){const v=15+rnd()*10,cars=[];let s=rnd()*30;while(s<L){const col=rnd()<.6?[246,247,248]:COLS[Math.floor(rnd()*COLS.length)];cars.push({s0:s,col,len:4.3+rnd()*.6});s+=(18+rnd()*rnd()*90)*2}
-   lanes.push({p,c,L,off,v,cars})}}
+  for(const off of[-3.6,0,3.6]){const v=M.vs[0]+rnd()*M.vs[1],cars=[];let s=rnd()*30;while(s<L){const col=rnd()<.6?[246,247,248]:COLS[Math.floor(rnd()*COLS.length)];const len=4.3+rnd()*.6;cars.push({s0:s,col,len});s+=TF.mode==='jam'?len+M.gap[0]-2+rnd()*M.gap[1]:M.gap[0]+rnd()*rnd()*M.gap[1]}
+   lanes.push({p,c,L,off,v,cars,ph:rnd()*6.28,jam:TF.mode==='jam'})}}
  return CARS={lanes,K,KY2}}
 function carAt(ln,s){const c=ln.c,p=ln.p;let lo=0,hi=c.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<=s)lo=m;else hi=m}const f=(s-c[lo])/(c[hi]-c[lo]||1),a=p[lo],b=p[hi];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,b[0]-a[0],b[1]-a[1]]}
 function carLayers(t){const C=carPrep();if(!C)return[];const dk=isDark();const {K,KY2}=C;const body=[],lights=[];
- for(const ln of C.lanes){for(const car of ln.cars){const s=(car.s0+ln.v*t)%ln.L;const q=carAt(ln,s);if(q[2]<0.5)continue;
+ for(const ln of C.lanes){for(const car of ln.cars){const s=((car.s0+ln.v*t+(ln.jam?9*Math.sin(t*.35+ln.ph-car.s0/140):0))%ln.L+ln.L)%ln.L;const q=carAt(ln,s);if(q[2]<0.5)continue;
    let dx=q[3]*K,dy=q[4]*KY2;const l=Math.hypot(dx,dy)||1;const ux=dx/l,uy=dy/l,nx=uy,ny=-ux;
    const cx=q[0]+nx*ln.off/K,cy=q[1]+ny*ln.off/KY2;const P=(u,w)=>[cx+(ux*u+nx*w)/K,cy+(uy*u+ny*w)/KY2];const hl=car.len/2;
    body.push({p:[P(-hl,-.9),P(hl,-.9),P(hl,.9),P(-hl,.9)],z:q[2]+.28,h:.82,c:car.col});
@@ -438,7 +455,8 @@ function carLayers(t){const C=carPrep();if(!C)return[];const dk=isDark();const {
  const glow={depthMask:false};
  return[new deck.SolidPolygonLayer({id:'cars',data:body,extruded:true,getPolygon:d=>d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,getFillColor:d=>d.c,material:{ambient:.6,diffuse:.55,shininess:60,specularColor:[160,160,160]}}),
   new deck.ScatterplotLayer({id:'carglow',data:lights.filter(d=>d.w),getPosition:d=>d.c,getRadius:1.1,radiusUnits:'meters',radiusMinPixels:2,getFillColor:[255,240,190,dk?120:70],parameters:glow}),
-  new deck.ScatterplotLayer({id:'carlamp',data:lights,getPosition:d=>d.c,getRadius:d=>d.w?.32:.22,radiusUnits:'meters',radiusMinPixels:1,getFillColor:d=>d.w?[255,250,225,255]:[230,30,30,230],parameters:glow})]}
+  ...(TF.mode==='off'?[]:[new deck.ScatterplotLayer({id:'carbrake',data:lights.filter(d=>!d.w),getPosition:d=>d.c,getRadius:TF.mode==='jam'?1.1:.8,radiusUnits:'meters',radiusMinPixels:1.5,getFillColor:[255,40,30,dk?(TF.mode==='jam'?140:90):(TF.mode==='jam'?90:55)],parameters:glow})]),
+  new deck.ScatterplotLayer({id:'carlamp',data:lights,getPosition:d=>d.c,getRadius:d=>d.w?.32:(TF.mode==='off'?.22:.3),radiusUnits:'meters',radiusMinPixels:1,getFillColor:d=>d.w?[255,250,225,255]:(TF.mode==='off'?[230,30,30,230]:[255,36,30,255]),parameters:glow})]}
 const still=matchMedia('(prefers-reduced-motion: reduce)');
 
 // ── 天氣：Open-Meteo 即時天氣（板橋），雲層／雨／霧／雷電 ──
@@ -507,6 +525,81 @@ function rainLoop(){const cv=$('wxc');if(!cv){requestAnimationFrame(rainLoop);re
   g.stroke()}
  requestAnimationFrame(rainLoop)}
 requestAnimationFrame(rainLoop);
+
+function tfInfo(){const M=TFP[TF.mode],el=$('tft');if(!el)return;const kmh=Math.round((M.vs[0]+M.vs[1]/2)*3.6);el.innerHTML=`${M.note} · 約 ${kmh} km/h<br><small>手動模擬（非即時資料）</small>`}
+$('tfm').addEventListener('change',e=>{TF.mode=e.target.value;CARS=null;tfInfo();if(D)draw()});tfInfo();
+
+// ── 日月位置與月相（SunCalc 公式，於網頁內計算） ──
+const AST=(()=>{const R=Math.PI/180,E=R*23.4397,J=d=>d/864e5-.5+2440588-2451545;
+ const ra=(l,b)=>Math.atan2(Math.sin(l)*Math.cos(E)-Math.tan(b)*Math.sin(E),Math.cos(l)),de=(l,b)=>Math.asin(Math.sin(b)*Math.cos(E)+Math.cos(b)*Math.sin(E)*Math.sin(l));
+ const az=(H,p,d)=>Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(p)-Math.tan(d)*Math.cos(p)),al=(H,p,d)=>Math.asin(Math.sin(p)*Math.sin(d)+Math.cos(p)*Math.cos(d)*Math.cos(H));
+ const st=(d,lw)=>R*(280.16+360.9856235*d)-lw;
+ const sun=d=>{const M=R*(357.5291+.98560028*d),L=M+R*(1.9148*Math.sin(M)+.02*Math.sin(2*M)+.0003*Math.sin(3*M))+R*102.9372+Math.PI;return{dec:de(L,0),ra:ra(L,0)}};
+ const moon=d=>{const L=R*(218.316+13.176396*d),M=R*(134.963+13.064993*d),F=R*(93.272+13.22935*d),l=L+R*6.289*Math.sin(M),b=R*5.128*Math.sin(F);return{ra:ra(l,b),dec:de(l,b),dist:385001-20905*Math.cos(M)}};
+ const pos=(c,date,lat,lng)=>{const d=J(+date),H=st(d,R*-lng)-c(d).ra,p=R*lat,dec=c(d).dec;return{az:(az(H,p,dec)/R+180+360)%360,alt:al(H,p,dec)/R}};
+ const illum=date=>{const d=J(+date),s=sun(d),m=moon(d),SD=149598000;const phi=Math.acos(Math.sin(s.dec)*Math.sin(m.dec)+Math.cos(s.dec)*Math.cos(m.dec)*Math.cos(s.ra-m.ra)),inc=Math.atan2(SD*Math.sin(phi),m.dist-SD*Math.cos(phi)),ang=Math.atan2(Math.cos(s.dec)*Math.sin(s.ra-m.ra),Math.sin(s.dec)*Math.cos(m.dec)-Math.cos(s.dec)*Math.sin(m.dec)*Math.cos(s.ra-m.ra));return{fraction:(1+Math.cos(inc))/2,phase:.5+.5*inc*(ang<0?-1:1)/Math.PI}};
+ return{sun:(t,a,b)=>pos(sun,t,a,b),moon:(t,a,b)=>pos(moon,t,a,b),illum}})();
+const SKY={mode:'live',LAT:25.006,LNG:121.452,n:0,m:0};
+function moonName(p){if(p<.03||p>.97)return'新月';if(p<.22)return'眉月';if(p<.28)return'上弦月';if(p<.47)return'盈凸月';if(p<.53)return'滿月';if(p<.72)return'虧凸月';if(p<.78)return'下弦月';return'殘月'}
+function azName(a){return['北','東北','東','東南','南','西南','西','西北'][Math.round(a/45)%8]}
+function hhmm(d){return d.toLocaleTimeString('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false})}
+function moonRiseSet(now){const tp=new Date(now.toLocaleString('en-US',{timeZone:'Asia/Taipei'})),st=new Date(+now-((tp.getHours()*60+tp.getMinutes())*6e4+tp.getSeconds()*1e3));let rise=null,set=null,prev=AST.moon(st,SKY.LAT,SKY.LNG).alt;
+ for(let i=1;i<=144;i++){const t=new Date(+st+i*6e5),a=AST.moon(t,SKY.LAT,SKY.LNG).alt;if(prev<0&&a>=0&&!rise)rise=t;if(prev>=0&&a<0&&!set)set=t;prev=a}return{rise,set}}
+function drawMoon(ph,fr){const c=$('moonc');if(!c)return;const g=c.getContext('2d'),W=c.width,r=W*.4,cx=W/2,cy=W/2;g.clearRect(0,0,W,W);
+ const gl=g.createRadialGradient(cx,cy,r*.9,cx,cy,r*1.25);gl.addColorStop(0,`rgba(255,246,214,${.35*fr})`);gl.addColorStop(1,'rgba(255,246,214,0)');g.fillStyle=gl;g.fillRect(0,0,W,W);
+ g.fillStyle='#2b3140';g.beginPath();g.arc(cx,cy,r,0,7);g.fill();
+ const lit='#f4ecd2',wax=ph<.5,k=Math.cos(2*Math.PI*ph);
+ g.fillStyle=lit;g.beginPath();g.arc(cx,cy,r,-Math.PI/2,Math.PI/2,!wax);g.closePath();g.fill();
+ g.fillStyle=fr<.5?'#2b3140':lit;g.beginPath();g.ellipse(cx,cy,Math.max(.01,r*Math.abs(k)),r,0,0,7);g.fill();
+ g.globalAlpha=.13;g.fillStyle='#7a7466';for(const[x,y,rr]of[[-.3,-.25,.18],[.2,.15,.22],[-.1,.38,.12],[.35,-.35,.1],[-.42,.1,.09]]){g.beginPath();g.arc(cx+x*r,cy+y*r,rr*r,0,7);g.fill()}g.globalAlpha=1;
+ g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=1;g.beginPath();g.arc(cx,cy,r,0,7);g.stroke()}
+const DAYFX=[{c:[255,255,255],i:1.1},{c:[255,245,225],i:1.6,d:[-2,-5,-4]},{c:[200,215,255],i:.5,d:[3,2,-2]}];
+function sunRiseSet(t0){let rise=null,set=null,prev=AST.sun(t0,SKY.LAT,SKY.LNG).alt;for(let i=1;i<=288;i++){const t=new Date(+t0+i*3e5),a=AST.sun(t,SKY.LAT,SKY.LNG).alt;if(prev<-.83&&a>=-.83&&!rise)rise=t;if(prev>=-.83&&a<-.83&&!set)set=t;prev=a}return{rise,set}}
+function tpeDayStart(d){const p=new Date(d.toLocaleString('en-US',{timeZone:'Asia/Taipei'}));return new Date(+d-((p.getHours()*60+p.getMinutes())*6e4+p.getSeconds()*1e3+p.getMilliseconds()))}
+function tpeDateStr(d){return d.toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'})}
+function skyTime(){if(SKY.mode!=='set')return new Date();const ds=$('tdate').value||tpeDateStr(new Date());const m=+$('thr').value;return new Date(Date.parse(ds+'T00:00:00+08:00')+m*6e4)}
+const mix=(a,b,f)=>a.map((v,i)=>Math.round(v+(b[i]-v)*f)),cl01=x=>Math.max(0,Math.min(1,x));
+let THEME0=undefined,AUTODARK=false;
+function skyUpdate(){const now=skyTime(),M=SKY.mode;const sp=AST.sun(now,SKY.LAT,SKY.LNG),mp=AST.moon(now,SKY.LAT,SKY.LNG);let il=AST.illum(now);
+ const demo=M==='full'||M==='new';if(M==='full')il={fraction:1,phase:.5};if(M==='new')il={fraction:0,phase:0};
+ const salt=demo?-30:sp.alt,saz=sp.az;
+ const n=cl01(-salt/8),gold=cl01(1-Math.abs(salt-1.5)/9);           // n：夜晚程度；gold：晨昏金光
+ const malt=demo?Math.max(mp.alt,45):mp.alt,maz=mp.az;
+ const up=cl01(Math.sin(malt*Math.PI/180)*2.5),m=il.fraction*up;SKY.n=n;SKY.m=m;
+ // 自動深色模式
+ const root=document.documentElement;
+ if(n>.6&&!AUTODARK){THEME0=root.dataset.theme;AUTODARK=true;root.dataset.theme='dark'}
+ else if(n<.4&&AUTODARK){AUTODARK=false;if(THEME0===undefined)delete root.dataset.theme;else root.dataset.theme=THEME0}
+ // 太陽光（真實方位、仰角）
+ const r=Math.PI/180,sa=Math.max(salt,2),cs=Math.cos(sa*r);
+ const sdir=[-Math.sin(saz*r)*cs,-Math.cos(saz*r)*cs,-Math.sin(sa*r)];
+ const sunUp=cl01((salt+1)/6),sunCol=mix([255,150,70],[255,246,228],cl01(salt/22));
+ const ca=Math.cos(malt*r),mdir=[-Math.sin(maz*r)*ca,-Math.cos(maz*r)*ca,-Math.max(.25,Math.sin(malt*r))];
+ const shadowOn=$('shd').checked&&sunUp>.2&&!demo;
+ const lights={a:new deck.AmbientLight({color:mix(mix([255,255,255],[255,214,180],gold),[130,148,190],n),intensity:(1-n)*(.62+.35*cl01(salt/30))+n*(.5+.55*m)})};
+ if(sunUp>0)lights.s=new deck.DirectionalLight({color:sunCol,intensity:sunUp*(1.25+.55*cl01(salt/40)),direction:sdir,_shadow:shadowOn});
+ lights.f=new deck.DirectionalLight({color:mix([200,215,255],[120,140,190],n),intensity:.38*(1-n)+.1,direction:[-sdir[0]*.6,-sdir[1]*.6,-1]});
+ if(n>0)lights.m=new deck.DirectionalLight({color:[190,205,240],intensity:n*(.15+.9*m),direction:mdir});
+ if(deckgl)deckgl.setProps({effects:[new deck.LightingEffect(Object.assign(lights,{}))].map(e=>{e.shadowColor=[.07,.1,.18,isDark()?.55:.42];return e})});
+ // 天空顏色
+ const top=mix(mix([118,170,232],[64,86,158],gold),[6,10,26],n),bot=mix(mix([206,226,246],[255,168,96],gold),[18,28,54],n);
+ const mp_=$('map');if(mp_)mp_.style.background=`linear-gradient(to bottom,rgb(${top}) 0%,rgb(${bot}) 55%)`;
+ const ov=$('nightov');if(ov){ov.style.background=gold>.05&&n<.8?`linear-gradient(to bottom,rgba(255,150,70,${(gold*.16).toFixed(3)}),rgba(255,120,60,${(gold*.06).toFixed(3)}))`:'#06102a';ov.style.opacity=gold>.05&&n<.8?1:(n*(AUTODARK?.32-.2*m:.66-.28*m)).toFixed(3)}
+ // 文字：太陽
+ const ds=tpeDayStart(now),rs=sunRiseSet(ds);
+ $('tlab')&&($('tlab').textContent=hhmm(now));
+ $('sunt').innerHTML=demo?'<small>月相示範：固定為夜間</small>':`${hhmm(now)}　${salt>0?`太陽在${azName(saz)}方（方位 ${Math.round(saz)}°），仰角 ${Math.round(salt)}°`:'太陽在地平線下'}<br><small>日出 ${rs.rise?hhmm(rs.rise):'—'}・日落 ${rs.set?hhmm(rs.set):'—'}${salt>0?`・影長約為樓高 ${(1/Math.tan(Math.max(salt,1)*r)).toFixed(1)} 倍`:''}</small>`;
+ // 文字：月亮
+ const nm=moonName(il.phase),pct=Math.round(il.fraction*100),age=(il.phase*29.53).toFixed(1);drawMoon(il.phase,il.fraction);
+ let txt=`<b>${nm}</b>　亮面 ${pct}%<br>月齡約 ${age} 天`;
+ if(demo)txt+='<br><small>月相示範（非實況）</small>';
+ else{const mr=moonRiseSet(now);txt+=`<br>${mp.alt>0?`月亮在${azName(mp.az)}方，仰角 ${Math.round(mp.alt)}°`:'月亮在地平線下'}<br><small>月出 ${mr.rise?hhmm(mr.rise):'—'}・月落 ${mr.set?hhmm(mr.set):'—'}</small>`}
+ txt+=`<br><small>${n>.5?(m>.5?'夜景：月光明亮，建築輪廓清楚':m>.15?'夜景：月光微弱':'夜景：無月光，較暗'):gold>.3?'晨昏：金橘色光線':'場景：白天'}</small>`;
+ $('moont').innerHTML=txt}
+$('tmm').addEventListener('change',e=>{SKY.mode=e.target.value;$('tset').hidden=SKY.mode!=='set';if(SKY.mode==='set'&&!$('tdate').value){const d=new Date();$('tdate').value=tpeDateStr(d);const p=new Date(d.toLocaleString('en-US',{timeZone:'Asia/Taipei'}));$('thr').value=p.getHours()*60+p.getMinutes()}skyUpdate()});
+$('thr').addEventListener('input',skyUpdate);$('tdate').addEventListener('change',skyUpdate);$('shd').addEventListener('change',skyUpdate);
+document.querySelectorAll('#tset .tq button').forEach(b=>b.addEventListener('click',()=>{$('thr').value=+b.dataset.h*60;skyUpdate()}));
+setInterval(skyUpdate,60000);
 $('wxm').value=WX.mode;$('wxm').addEventListener('change',e=>{WX.mode=e.target.value;wxApply()});
 wxFetch();setInterval(()=>{if(WX.mode==='live')wxFetch()},15*60*1000);
 
@@ -576,10 +669,10 @@ for(const i of ids)$(i).addEventListener('input',update);
 for(const b of $('mode').children)b.addEventListener('click',()=>{mode=b.dataset.m;for(const x of $('mode').children)x.setAttribute('aria-pressed',x===b);legend();render()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&sel){sel=null;info();render()}});
 new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);setTimeout(skyUpdate,0);
 deckgl=new deck.Deck({parent:$('map'),
  initialViewState:{longitude:innerWidth<820?121.4475:121.4462,latitude:innerWidth<820?25.0032:25.0015,zoom:innerWidth<820?13.85:14.6,pitch:52,bearing:-18,maxPitch:75,minZoom:12,maxZoom:19},
- controller:true,views:new deck.MapView({repeat:false}),onViewStateChange:({viewState})=>{Z=viewState.zoom},
+ controller:true,views:new deck.MapView({repeat:false}),layerFilter:({layer,renderPass})=>renderPass!=='shadow'||/^(obld|depot|vol|prj$|cars$|tcar|btcar|lrt$)/.test(layer.id),onViewStateChange:({viewState})=>{Z=viewState.zoom},
  effects:[new deck.LightingEffect({a:new deck.AmbientLight({color:[255,255,255],intensity:1.1}),d:new deck.DirectionalLight({color:[255,245,225],intensity:1.6,direction:[-2,-5,-4]}),d2:new deck.DirectionalLight({color:[200,215,255],intensity:.5,direction:[3,2,-2]})})],
  getCursor:({isHovering,isDragging})=>isDragging?'grabbing':isHovering?'pointer':'grab',
  getTooltip:({object,layer})=>{if(!object)return null;const ts={fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'};if(layer.id==='prj'){const I=PRJ_INFO[object.pr.name];return{text:`${object.pr.name}\n${I.tip}`,style:ts}}if(layer.id==='depot')return{text:object.n+(object.n.includes('駐車棚')?'\n開放式棚架，約 320 × 110 m':object.n.includes('檢修工廠')?'\n雙跨鋼構廠房＋東側辦公附屬棟':''),style:ts};if(layer.id==='lrts')return{text:`泰山板橋輕軌 ${object.n}\n${object.t}`,style:ts};if(layer.id==='lrt')return{text:'泰山板橋輕軌（規劃中）\n平面段，沿 2-7 號道路與合安路（2-4 號道路）',style:ts};if(layer.id==='lrtd')return{text:'泰山板橋輕軌（規劃中）\n確切路線未公布，此段為示意',style:ts};if(layer.id==='obld')return{text:(object.n||'現況建物')+(object.l?`・${object.l} 層・約 ${Math.round(object.h)} m`+(object.src?'\n'+object.src:object.fs==='n'?'\n樓層：國土測繪中心樓層數圖層':''):`・樓層不明，以約 ${object.h} m 示意`),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}};const p=layer.id==='vol'?object.p:layer.id==='ground'?object:null;if(!p)return null;const c=CALC.get(p.id);
