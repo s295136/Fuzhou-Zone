@@ -149,6 +149,7 @@ button,input,select{font:inherit;color:inherit}
    <h3>圖層</h3>
    <label class="chk"><input type="checkbox" id="sim" checked>法規推算量體</label>
    <label class="chk"><input type="checkbox" id="zg" checked>分區底色</label>
+   <label class="chk"><input type="checkbox" id="ter" checked>周邊地形（遠山）</label>
    <label class="chk"><input type="checkbox" id="wx" checked>天氣效果（雲層、雨、霧、雷電）</label>
    <label class="chk"><input type="checkbox" id="xbz" checked>範圍光暈（新板特區、匯升宝蒔）</label>
    <label class="chk"><input type="checkbox" id="bo" checked>計畫區外現況建物（OSM）</label>
@@ -258,7 +259,7 @@ const ROOF=[[176,190,186],[196,120,112],[150,170,182],[205,200,186],[160,178,150
 function exCol(d,dk){if(dk)return d.l>=10?[150,158,170,245]:[92,100,112,235];if(d.l>=10)return[238,236,230,250];if(d.l>=3)return[222,214,202,250];
  if(d.e){const k=Math.abs(Math.round(d.p[0][0][0]*1e6+d.p[0][0][1]*1e6))%ROOF.length;return[...ROOF[k],250]}return[214,206,194,250]}
 function gcat(z){if(/道路|園道|鐵路/.test(z))return'road';if(/河川/.test(z))return'water';if(/公園|兒童|廣場/.test(z))return'green';const r=RULES[z];if(r&&!r.pub)return r.kind;return'pub'}
-const S={};const ids=['cov','maxF','flH','tod','lab','tdr','cd','ur','sr','unit','todOn','reUR','reDon','sim','zg','xbz','bo','bi','lrt','anim','prj','wx'];
+const S={};const ids=['cov','maxF','flH','tod','lab','tdr','cd','ur','sr','unit','todOn','reUR','reDon','sim','zg','xbz','bo','bi','lrt','anim','prj','wx','ter'];
 const fmt=(v,d=0)=>v.toLocaleString('zh-TW',{maximumFractionDigits:d,minimumFractionDigits:d});
 const PING=0.3025;
 const LRT={
@@ -327,11 +328,42 @@ function legend(){
  $('legend').innerHTML=it.map(([c,t])=>`<span><i style="background:rgb(${c})"></i>${t}</span>`).join('')}
 let CALC=new Map();
 function compute(){CALC=new Map();GPL=D.plots.flatMap(p=>p.gp?p.gp.map(g=>Object.assign(Object.create(p),{p:g})):[p]);for(const p of D.plots)CALC.set(p.id,calc(p))}
+
+// ── 周邊地形（遠山）：AWS Terrain Tiles 高程，約 52 × 44 km，計畫區周邊維持平地 ──
+const TER={mesh:null,cv:null,key:'',ver:0,elev:null};
+function terPrep(){if(TER.mesh||!D||!D.dem)return TER.mesh;const M=D.dem,C=M.c,R=M.r;const bin=atob(M.b64);
+ const O=[121.452,25.006],kx=111320*Math.cos(25*Math.PI/180),ky=110574,[bx0,bx1,by0,by1]=M.box;
+ const ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+ const pos=new Float32Array(C*R*3),uv=new Float32Array(C*R*2),el=new Float32Array(C*R),raw=new Float32Array(C*R);
+ for(let r=0;r<R;r++)for(let c=0;c<C;c++){const k=r*C+c,e=bin.charCodeAt(k)*M.step;raw[k]=e;
+  const lon=M.lon0+(M.lon1-M.lon0)*c/(C-1),lat=M.lat1-(M.lat1-M.lat0)*r/(R-1),x=(lon-O[0])*kx,y=(lat-O[1])*ky;
+  const dx=Math.max(bx0-x,0,x-bx1),dy=Math.max(by0-y,0,y-by1),f=ss(300,3000,Math.hypot(dx,dy));
+  const z=Math.max(0,e-10)*f-3;el[k]=z;pos[k*3]=x;pos[k*3+1]=y;pos[k*3+2]=z;uv[k*2]=c/(C-1);uv[k*2+1]=r/(R-1)}
+ const nor=new Float32Array(C*R*3),dxm=(M.lon1-M.lon0)/(C-1)*kx,dym=(M.lat1-M.lat0)/(R-1)*ky;
+ for(let r=0;r<R;r++)for(let c=0;c<C;c++){const k=r*C+c,zl=el[r*C+Math.max(0,c-1)],zr=el[r*C+Math.min(C-1,c+1)],zu=el[Math.max(0,r-1)*C+c],zd=el[Math.min(R-1,r+1)*C+c];
+  const gx=(zr-zl)/(2*dxm),gy=(zu-zd)/(2*dym),l=Math.hypot(gx,gy,1);nor[k*3]=-gx/l;nor[k*3+1]=-gy/l;nor[k*3+2]=1/l}
+ const idx=new Uint32Array((C-1)*(R-1)*6);let n=0;for(let r=0;r<R-1;r++)for(let c=0;c<C-1;c++){const a=r*C+c,b=a+1,d=a+C,e=d+1;idx[n++]=a;idx[n++]=d;idx[n++]=b;idx[n++]=b;idx[n++]=d;idx[n++]=e}
+ TER.elev=raw;TER.C=C;TER.R=R;TER.pos=pos;
+ TER.mesh={attributes:{positions:{value:pos,size:3},normals:{value:nor,size:3},texCoords:{value:uv,size:2}},indices:{value:idx,size:1}};return TER.mesh}
+function terTexture(haze,hk,dk){const key=haze.join()+'|'+hk.toFixed(2)+'|'+dk;if(TER.cv&&TER.key===key)return TER.cv;TER.key=key;TER.ver++;
+ const C=TER.C,R=TER.R,S2=2,W=C*S2,H=R*S2;const cv=TER.cv||document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),im=g.createImageData(W,H),p=im.data;
+ const st=dk?[[0,[26,46,66]],[1,[38,44,52]],[40,[40,50,46]],[150,[36,56,44]],[400,[32,58,44]],[900,[30,52,42]]]:[[0,[168,200,226]],[1,[218,214,200]],[40,[208,214,186]],[150,[186,206,164]],[400,[146,180,132]],[900,[112,150,110]]];
+ const pal=e=>{if(e<=.5)return st[0][1];for(let i=2;i<st.length;i++)if(e<st[i][0]){const t=(e-st[i-1][0])/(st[i][0]-st[i-1][0]);return st[i-1][1].map((v,j)=>v+(st[i][1][j]-v)*t)}return st[st.length-1][1]};
+ const cx=(C-1)*(121.452-D.dem.lon0)/(D.dem.lon1-D.dem.lon0),cy=(R-1)*(D.dem.lat1-25.006)/(D.dem.lat1-D.dem.lat0),cell=150;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const u=x/S2,v=y/S2,c0=Math.min(C-2,Math.floor(u)),r0=Math.min(R-2,Math.floor(v)),fu=u-c0,fv=v-r0,E=TER.elev;
+  const e=E[r0*C+c0]*(1-fu)*(1-fv)+E[r0*C+c0+1]*fu*(1-fv)+E[(r0+1)*C+c0]*(1-fu)*fv+E[(r0+1)*C+c0+1]*fu*fv;
+  const col=pal(e),d=Math.hypot(u-cx,v-cy)*cell,eg=Math.min(u,v,C-1-u,R-1-v)*cell,f=Math.max(Math.min(.82,Math.max(0,(d-3500)/26000)*hk),1-Math.min(1,eg/4000));const k=(y*W+x)*4;
+  p[k]=col[0]+(haze[0]-col[0])*f;p[k+1]=col[1]+(haze[1]-col[1])*f;p[k+2]=col[2]+(haze[2]-col[2])*f;p[k+3]=255}
+ g.putImageData(im,0,0);return TER.cv=cv}
+let TERHAZE=[206,226,246],TERHK=.6;
+function terrainLayers(){if(!S.ter||!terPrep())return[];const dk=isDark();const tex=terTexture(TERHAZE,TERHK,dk);
+ return[new deck.SimpleMeshLayer({id:'terrain',data:[0],mesh:TER.mesh,texture:tex,coordinateSystem:deck.COORDINATE_SYSTEM.METER_OFFSETS,coordinateOrigin:[121.452,25.006,0],getPosition:[0,0,0],getColor:[255,255,255],material:{ambient:.42,diffuse:.4,shininess:4,specularColor:[10,10,10]},shadowEnabled:false,updateTriggers:{texture:TER.ver}})]}
 function render(){
  if(!D)return;
  const dk=isDark(),ink=dk?[238,240,242]:[22,24,28],bgc=dk?[17,21,26]:[243,241,234];
  const vols=[];if(S.sim)for(const p of D.plots)for(const s of shapes(p,CALC.get(p.id)))vols.push(s);
  const L=[
+  ...terrainLayers(),
   new deck.SolidPolygonLayer({id:'ogreen',data:OSM.g,getPolygon:d=>d.p,getFillColor:dk?[34,52,36]:[205,226,192]}),
   new deck.SolidPolygonLayer({id:'owater',data:OSM.w.filter(d=>d.poly),getPolygon:d=>d.p,getFillColor:dk?[28,54,80]:[170,203,230]}),
   new deck.PathLayer({id:'oriver',data:OSM.w.filter(d=>!d.poly),getPath:d=>d.g,getWidth:d=>d.w,widthMinPixels:1,getColor:dk?[28,54,80]:[170,203,230],capRounded:true}),
@@ -626,6 +658,7 @@ function skyUpdate(){const now=skyTime(),M=SKY.mode;const sp=AST.sun(now,SKY.LAT
  if(deckgl)deckgl.redraw(true);
  // 天空顏色
  const top=mix(mix([118,170,232],[64,86,158],gold),[6,10,26],n),bot=mix(mix([206,226,246],[255,168,96],gold),[18,28,54],n);
+ {const hz=bot.map(v=>Math.round(v)),hk=.6+(WXON()?Math.min(.38,WX.E.fog*.5+WX.E.rain*.25):0);if(hz.join()!==TERHAZE.join()||Math.abs(hk-TERHK)>.03){TERHAZE=hz;TERHK=hk;if(D&&S.ter)render()}}
  const mp_=$('map');if(mp_)mp_.style.background=`linear-gradient(to bottom,rgb(${top}) 0%,rgb(${bot}) 55%)`;
  const ov=$('nightov');if(ov){ov.style.background=gold>.05&&n<.8?`linear-gradient(to bottom,rgba(255,150,70,${(gold*.16).toFixed(3)}),rgba(255,120,60,${(gold*.06).toFixed(3)}))`:'#06102a';ov.style.opacity=gold>.05&&n<.8?1:(n*(AUTODARK?.32-.2*m:.66-.28*m)).toFixed(3)}
  // 文字：太陽
