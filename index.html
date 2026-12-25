@@ -125,7 +125,7 @@ button,input,select{font:inherit;color:inherit}
  <div id="map"></div>
  <div id="load">載入圖資中…</div>
  <div id="wxdim"></div><canvas id="wxc"></canvas><div id="wxfog"></div><div id="wxflash"></div><div id="nightov"></div>
- <div id="wxp"><div class="wxh"><b>板橋天氣</b><select id="wxm" aria-label="天氣模式"><option value="live">即時</option><option value="clear">晴</option><option value="few">多雲</option><option value="overcast">陰</option><option value="rain">雨</option><option value="heavy">大雨</option><option value="storm">雷雨</option><option value="fog">霧</option></select></div><div id="wxt">讀取中…</div><div class="wxh" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><b>台65 車流</b><select id="tfm" aria-label="台65車流模式"><option value="off">離峰</option><option value="peak">尖峰</option><option value="jam">壅塞</option></select></div><div id="tft"></div><div class="wxh" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><b>日照與時間</b><select id="tmm" aria-label="場景時間"><option value="live">即時（台北時間）</option><option value="set">指定日期時間</option><option value="full">夜晚（滿月示範）</option><option value="new">夜晚（新月示範）</option></select></div><div id="tset" hidden><div class="trow"><input type="date" id="tdate" aria-label="日期"><span id="tlab">12:00</span></div><input type="range" id="thr" min="0" max="1439" step="5" value="720" aria-label="時間"><div class="tq"><button data-h="7">07:00</button><button data-h="9">09:00</button><button data-h="12">12:00</button><button data-h="15">15:00</button><button data-h="17">17:00</button></div></div><div id="sunt"></div><label class="chk" style="margin-top:4px"><input type="checkbox" id="shd" checked>建築投影（日照陰影）</label><div class="wxh" style="margin-top:6px"><b>月相</b></div><div id="moonw"><canvas id="moonc" width="112" height="112" aria-label="月相圖"></canvas><div id="moont"></div></div></div>
+ <div id="wxp"><div class="wxh"><b>板橋天氣</b><select id="wxm" aria-label="天氣模式"><option value="live">即時</option><option value="clear">晴</option><option value="few">多雲</option><option value="overcast">陰</option><option value="rain">雨</option><option value="heavy">大雨</option><option value="storm">雷雨</option><option value="fog">霧</option></select></div><div id="wxt">讀取中…</div><div class="wxh" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><b>台65 車流</b><select id="tfm" aria-label="台65車流模式"><option value="off">離峰</option><option value="peak">尖峰</option><option value="jam">壅塞</option></select></div><div id="tft"></div><div class="wxh" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><b>日照與時間</b><select id="tmm" aria-label="場景時間"><option value="live">即時（台北時間）</option><option value="set">指定日期時間</option><option value="full">夜晚（滿月示範）</option><option value="new">夜晚（新月示範）</option></select></div><div id="tset" hidden><div class="trow"><input type="date" id="tdate" aria-label="日期"><span id="tlab">12:00</span></div><input type="range" id="thr" min="0" max="1439" step="5" value="720" aria-label="時間"><div class="tq"><button data-h="7">07:00</button><button data-h="9">09:00</button><button data-h="12">12:00</button><button data-h="15">15:00</button><button data-h="17">17:00</button></div></div><div id="sunt"></div><label class="chk" style="margin-top:4px"><input type="checkbox" id="shd" checked>建築投影（日照陰影）</label><label class="chk" style="margin-top:0"><input type="checkbox" id="neu">中性光（看原色）</label><div id="neut" hidden style="color:var(--mute);font-size:12px;line-height:1.4;margin:-4px 0 4px 28px">固定白天白光，暫停天氣效果與陰影；取消勾選即回到即時氛圍</div><div class="wxh" style="margin-top:6px"><b>月相</b></div><div id="moonw"><canvas id="moonc" width="112" height="112" aria-label="月相圖"></canvas><div id="moont"></div></div></div>
  <aside id="side">
   <button id="sideh" aria-expanded="false"><span class="grip"></span><span id="sidet">統計與圖層</span><span class="arr">▲</span></button>
   <div class="hd">
@@ -394,7 +394,7 @@ const CAR=6.2,GAP=.7,NCAR=6,HW=1.5;
 const AMB=new deck.AmbientLight({color:[255,255,255],intensity:1.3});
 const KEY=new deck.DirectionalLight({color:[255,245,225],intensity:1.6,direction:[-.3,-.75,-.6],_shadow:true});
 const LFX=new deck.LightingEffect({a:AMB,k:KEY});LFX.shadowColor=[.07,.1,.18,0];
-let SHADOW_ON=false;
+let SHADOW_ON=false;let NEU=false;const WXON=()=>S.wx&&!NEU;
 let Z=innerWidth<820?13.85:14.6;let IVS0=null,VS=null;const zk=()=>Math.min(3.2,Math.max(1,2**((16.4-Z)*.75)));
 function rect(a,b,w){const dx=(b[0]-a[0])*KX,dy=(b[1]-a[1])*KY,l=Math.hypot(dx,dy)||1,nx=-dy/l*w/KX,ny=dx/l*w/KY;return[[a[0]+nx,a[1]+ny],[b[0]+nx,b[1]+ny],[b[0]-nx,b[1]-ny],[a[0]-nx,a[1]-ny]]}
 function carPoly(f,b,w,nf,nb){
@@ -521,7 +521,7 @@ function wxApply(){const L=WX.live,m=WX.mode;let b;
   t.innerHTML=`${temp}${wxName(code)}<br>雲量 ${Math.round(cover*100)}%`+(L?` · 濕度 ${L.rh}%<br>${wxDir(wdir)} ${Math.round(wspd)} km/h`:'')+(rain?` · 降雨 ${(b.precip||0).toFixed(1)} mm`:'')+`<br><small>${src}</small>`}
  wxOverlay();chipSync();
  chipSync();if(D)draw()}
-function wxOverlay(){const {fog,dark}=WX.E; const fd=$('wxfog');if(fd)fd.style.background=S.wx&&fog>0?`linear-gradient(to bottom,rgba(214,220,226,${(.9*fog).toFixed(2)}) 0%,rgba(214,220,226,${(.55*fog).toFixed(2)}) 40%,rgba(214,220,226,${(.18*fog).toFixed(2)}) 80%,rgba(214,220,226,0) 100%)`:'none'; const dd=$('wxdim');if(dd)dd.style.background=S.wx&&dark>0?`rgba(18,26,38,${(dark*.28).toFixed(2)})`:'none';}
+function wxOverlay(){const {fog,dark}=WX.E; const fd=$('wxfog');if(fd)fd.style.background=WXON()&&fog>0?`linear-gradient(to bottom,rgba(214,220,226,${(.9*fog).toFixed(2)}) 0%,rgba(214,220,226,${(.55*fog).toFixed(2)}) 40%,rgba(214,220,226,${(.18*fog).toFixed(2)}) 80%,rgba(214,220,226,0) 100%)`:'none'; const dd=$('wxdim');if(dd)dd.style.background=WXON()&&dark>0?`rgba(18,26,38,${(dark*.28).toFixed(2)})`:'none';}
 function wxClouds(){let seed=777;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const E=WX.E,n=Math.round(E.cover*80);const cl=[];
  const low=E.thunder?210:E.rain>0?250:320;
  for(let i=0;i<n;i++){const cx=(rnd()-.5)*7000,cy=(rnd()-.5)*6000,z=low+rnd()*130,k=3+Math.floor(rnd()*4),big=E.cover>.8?1.35:1;
@@ -531,7 +531,7 @@ let CLOUDTEX=null;function cloudTex(){if(CLOUDTEX)return CLOUDTEX;const c=docume
  for(let i=0;i<14;i++){const x=128+(r()-.5)*120,y=140+(r()-.5)*60-(i<5?20:0),rad=40+r()*45;const gr=g.createRadialGradient(x,y,0,x,y,rad);gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(.6,'rgba(255,255,255,.28)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,rad,0,7);g.fill()}
  return CLOUDTEX=c}
 const WXC={lon:121.452,lat:25.006};
-function weatherLayers(t){if(!S.wx)return[];const E=WX.E;const K=Math.cos(25*Math.PI/180)*111320,KY2=110574;const out=[];const dk=isDark();
+function weatherLayers(t){if(!WXON())return[];const E=WX.E;const K=Math.cos(25*Math.PI/180)*111320,KY2=110574;const out=[];const dk=isDark();
  let zoom=15;try{zoom=deckgl.getViewports()[0].zoom}catch(e){}
  const fade=Math.max(.15,Math.min(1,(18.2-zoom)/2.2));
  if(WX.clouds.length){const ang=(E.wdir+180)*Math.PI/180,sp=Math.max(1.5,E.wspd/3.6)*5,vx=Math.sin(ang)*sp,vy=Math.cos(ang)*sp;
@@ -557,7 +557,7 @@ const RAIN={drops:[],w:0,h:0};
 function rainLoop(){const cv=$('wxc');if(!cv){requestAnimationFrame(rainLoop);return}const E=WX.E;const g=cv.getContext('2d');const W=cv.clientWidth,H=cv.clientHeight;
  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
  g.clearRect(0,0,W,H);
- if(S.wx&&E.rain>0&&!still.matches){const n=Math.round(250+E.rain*1100);while(RAIN.drops.length<n)RAIN.drops.push({x:Math.random()*W,y:Math.random()*H,v:.7+Math.random()*.6,l:.6+Math.random()*.7});RAIN.drops.length=n;
+ if(WXON()&&E.rain>0&&!still.matches){const n=Math.round(250+E.rain*1100);while(RAIN.drops.length<n)RAIN.drops.push({x:Math.random()*W,y:Math.random()*H,v:.7+Math.random()*.6,l:.6+Math.random()*.7});RAIN.drops.length=n;
   const slant=Math.max(-.45,Math.min(.45,Math.sin((E.wdir+180)*Math.PI/180)*E.wspd/40));const dk=isDark();
   g.strokeStyle=dk?'rgba(190,205,230,.38)':'rgba(120,140,170,.42)';g.lineWidth=1;g.beginPath();
   for(const d of RAIN.drops){const len=(12+E.rain*12)*d.l,sp=(14+E.rain*10)*d.v;d.y+=sp;d.x+=sp*slant;if(d.y>H){d.y=-len;d.x=Math.random()*W}if(d.x>W)d.x-=W;if(d.x<0)d.x+=W;g.moveTo(d.x,d.y);g.lineTo(d.x-len*slant,d.y-len)}
@@ -601,8 +601,8 @@ const mix=(a,b,f)=>a.map((v,i)=>Math.round(v+(b[i]-v)*f)),cl01=x=>Math.max(0,Mat
 let THEME0=undefined,AUTODARK=false;
 function skyUpdate(){const now=skyTime(),M=SKY.mode;const sp=AST.sun(now,SKY.LAT,SKY.LNG),mp=AST.moon(now,SKY.LAT,SKY.LNG);let il=AST.illum(now);
  const demo=M==='full'||M==='new';if(M==='full')il={fraction:1,phase:.5};if(M==='new')il={fraction:0,phase:0};
- const salt=demo?-30:sp.alt,saz=sp.az;
- const n=cl01(-salt/8),gold=cl01(1-Math.abs(salt-1.5)/9);           // n：夜晚程度；gold：晨昏金光
+ const salt=NEU?50:demo?-30:sp.alt,saz=NEU?150:sp.az;
+ const n=cl01(-salt/8),gold=NEU?0:cl01(1-Math.abs(salt-1.5)/9);           // n：夜晚程度；gold：晨昏金光
  const malt=demo?Math.max(mp.alt,45):mp.alt,maz=mp.az;
  const up=cl01(Math.sin(malt*Math.PI/180)*2.5),m=il.fraction*up;SKY.n=n;SKY.m=m;
  // 自動深色模式
@@ -614,7 +614,7 @@ function skyUpdate(){const now=skyTime(),M=SKY.mode;const sp=AST.sun(now,SKY.LAT
  const sdir=[-Math.sin(saz*r)*cs,-Math.cos(saz*r)*cs,-Math.sin(sa*r)];
  const sunUp=cl01((salt+1)/6),sunCol=mix([255,150,70],[255,246,228],cl01(salt/22));
  const ca=Math.cos(malt*r),mdir=[-Math.sin(maz*r)*ca,-Math.cos(maz*r)*ca,-Math.max(.25,Math.sin(malt*r))];
- const shadowOn=$('shd').checked&&sunUp>.2&&!demo;
+ const shadowOn=$('shd').checked&&sunUp>.2&&!demo&&!NEU;
  const norm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
  const day=1-n;
  AMB.color=mix(mix([255,255,255],[255,214,180],gold),[130,148,190],n);
@@ -631,15 +631,16 @@ function skyUpdate(){const now=skyTime(),M=SKY.mode;const sp=AST.sun(now,SKY.LAT
  // 文字：太陽
  const ds=tpeDayStart(now),rs=sunRiseSet(ds);
  $('tlab')&&($('tlab').textContent=hhmm(now));
- $('sunt').innerHTML=demo?'<small>月相示範：固定為夜間</small>':`${hhmm(now)}　${salt>0?`太陽在${azName(saz)}方（方位 ${Math.round(saz)}°），仰角 ${Math.round(salt)}°`:'太陽在地平線下'}<br><small>日出 ${rs.rise?hhmm(rs.rise):'—'}・日落 ${rs.set?hhmm(rs.set):'—'}${salt>0?`・影長約為樓高 ${(1/Math.tan(Math.max(salt,1)*r)).toFixed(1)} 倍`:''}</small>`;
+ $('sunt').innerHTML=NEU?`<small>中性光：以固定白天光線呈現原色（實際 ${hhmm(now)}，太陽${sp.alt>0?`仰角 ${Math.round(sp.alt)}°`:'在地平線下'}）</small>`:demo?'<small>月相示範：固定為夜間</small>':`${hhmm(now)}　${salt>0?`太陽在${azName(saz)}方（方位 ${Math.round(saz)}°），仰角 ${Math.round(salt)}°`:'太陽在地平線下'}<br><small>日出 ${rs.rise?hhmm(rs.rise):'—'}・日落 ${rs.set?hhmm(rs.set):'—'}${salt>0?`・影長約為樓高 ${(1/Math.tan(Math.max(salt,1)*r)).toFixed(1)} 倍`:''}</small>`;
  // 文字：月亮
  const nm=moonName(il.phase),pct=Math.round(il.fraction*100),age=(il.phase*29.53).toFixed(1);drawMoon(il.phase,il.fraction);
  let txt=`<b>${nm}</b>　亮面 ${pct}%<br>月齡約 ${age} 天`;
  if(demo)txt+='<br><small>月相示範（非實況）</small>';
  else{const mr=moonRiseSet(now);txt+=`<br>${mp.alt>0?`月亮在${azName(mp.az)}方，仰角 ${Math.round(mp.alt)}°`:'月亮在地平線下'}<br><small>月出 ${mr.rise?hhmm(mr.rise):'—'}・月落 ${mr.set?hhmm(mr.set):'—'}</small>`}
- txt+=`<br><small>${n>.5?(m>.5?'夜景：月光明亮，建築輪廓清楚':m>.15?'夜景：月光微弱':'夜景：無月光，較暗'):gold>.3?'晨昏：金橘色光線':'場景：白天'}</small>`;
+ txt+=NEU?'<br><small>場景：中性光</small>':`<br><small>${n>.5?(m>.5?'夜景：月光明亮，建築輪廓清楚':m>.15?'夜景：月光微弱':'夜景：無月光，較暗'):gold>.3?'晨昏：金橘色光線':'場景：白天'}</small>`;
  $('moont').innerHTML=txt;chipSync()}
 $('tmm').addEventListener('change',e=>{SKY.mode=e.target.value;$('tset').hidden=SKY.mode!=='set';if(SKY.mode==='set'&&!$('tdate').value){const d=new Date();$('tdate').value=tpeDateStr(d);const p=new Date(d.toLocaleString('en-US',{timeZone:'Asia/Taipei'}));$('thr').value=p.getHours()*60+p.getMinutes()}skyUpdate()});
+$('neu').addEventListener('change',e=>{NEU=e.target.checked;$('wxflash').style.opacity=0;$('neut').hidden=!NEU;wxOverlay();skyUpdate();if(D)draw()});
 $('thr').addEventListener('input',skyUpdate);$('tdate').addEventListener('change',skyUpdate);$('shd').addEventListener('change',skyUpdate);
 document.querySelectorAll('#tset .tq button').forEach(b=>b.addEventListener('click',()=>{$('thr').value=+b.dataset.h*60;skyUpdate()}));
 setInterval(skyUpdate,60000);
@@ -665,7 +666,7 @@ let t0=performance.now();
 function draw(){
  cancelAnimationFrame(raf);
  wxOverlay();
- const wxOn=S.wx&&(WX.E.cover>.02||WX.E.thunder);
+ const wxOn=WXON()&&(WX.E.cover>.02||WX.E.thunder);
  const on=(S.anim||wxOn)&&D;
  const TL=t=>[...(S.anim?[...(S.lrt?trainLayers(t):[]),...blueTrains(t),...carLayers(t)]:carLayers(0)),...weatherLayers(t)];
  if(!on){deckgl.setProps({layers:D?[...BASE,...carLayers(0)]:BASE});return}
