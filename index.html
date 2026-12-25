@@ -39,7 +39,7 @@ button,input,select{font:inherit;color:inherit}
 #tset .tq{display:flex;gap:4px;margin-top:2px}
 #tset .tq button{flex:1;font:inherit;font-size:11px;padding:2px 0;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:inherit;cursor:pointer}
 #sunt{color:var(--mute);line-height:1.45;font-size:12.5px;margin-top:4px}
-#wxp{max-height:calc(100% - 24px);overflow:auto}
+#wxp{max-height:calc(100% - 300px);min-height:160px;overflow:auto}
 #moonw{display:flex;gap:10px;align-items:center;margin-top:4px}
 #moonc{width:56px;height:56px;flex:none}
 #moont{color:var(--mute);line-height:1.45;font-size:12.5px}
@@ -81,6 +81,32 @@ button,input,select{font:inherit;color:inherit}
 #info hr{grid-column:1/-1;border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
 #info .note{font-size:12.5px;color:var(--mute);margin:10px 0 0;line-height:1.5}
 #x{position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;background:none;font-size:22px;cursor:pointer;border-radius:10px}
+
+#nav{position:absolute;right:12px;bottom:78px;display:grid;grid-template-columns:44px 44px;gap:6px;z-index:3}
+#nav button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:20px;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 10px #0002;padding:0;touch-action:manipulation}
+#nav button:active{transform:scale(.94)}
+#nav button.wide{grid-column:1/-1;width:auto;font-size:13px;font-weight:700}
+#nav #tiltb{font-size:14px;font-weight:800}
+#needle{transition:transform .15s}
+#wxbtn,#sideh{display:none}
+@media(max-width:820px){
+ #top{padding:10px 14px 8px}#top h1{font-size:22px}#top p{display:none}
+ #stage{height:calc(100svh - 50px)!important;min-height:420px!important}
+ #map{position:absolute!important;inset:0;height:auto!important;min-height:0!important}
+ #side{position:absolute!important;left:0;right:0;bottom:0;top:auto;width:auto!important;margin:0!important;height:78%;border-radius:16px 16px 0 0;border-bottom:0;box-shadow:0 -6px 24px #0003!important;transform:translateY(calc(100% - 52px));transition:transform .28s ease;z-index:4}
+ #side.open{transform:none}
+ #sideh{display:flex;align-items:center;justify-content:center;gap:8px;position:relative;width:100%;min-height:52px;border:0;background:none;font-size:15px;font-weight:700;cursor:pointer;flex:none;padding:14px 16px 8px}
+ #sideh .grip{position:absolute;top:6px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--line)}
+ #sideh .arr{font-size:12px;color:var(--mute);transition:transform .28s}
+ #side.open #sideh .arr{transform:rotate(180deg)}
+ #wxbtn{display:block;position:absolute;top:10px;right:10px;z-index:3;border:1px solid var(--line);background:var(--panel);border-radius:22px;padding:9px 14px;font-size:14px;font-weight:700;box-shadow:0 3px 10px #0002;cursor:pointer;min-height:40px}
+ #wxp{display:none;top:58px!important;right:8px!important;left:auto;width:min(300px,calc(100% - 16px));max-width:none!important;max-height:calc(100% - 140px)!important}
+ #wxp.open{display:block;z-index:5}
+ #nav{right:8px;bottom:62px}
+ #hint{top:auto!important;bottom:62px!important;left:8px;right:auto!important;font-size:10.5px!important;padding:3px 7px!important;max-width:44%}
+ #hint .h{display:inline!important}
+ #info{z-index:6!important;bottom:60px!important}
+}
 #hint a{color:inherit}
 #hint{position:absolute;right:12px;bottom:12px;text-align:end;font-size:12.5px;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 @media(max-width:820px){
@@ -101,6 +127,7 @@ button,input,select{font:inherit;color:inherit}
  <div id="wxdim"></div><canvas id="wxc"></canvas><div id="wxfog"></div><div id="wxflash"></div><div id="nightov"></div>
  <div id="wxp"><div class="wxh"><b>板橋天氣</b><select id="wxm" aria-label="天氣模式"><option value="live">即時</option><option value="clear">晴</option><option value="few">多雲</option><option value="overcast">陰</option><option value="rain">雨</option><option value="heavy">大雨</option><option value="storm">雷雨</option><option value="fog">霧</option></select></div><div id="wxt">讀取中…</div><div class="wxh" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><b>台65 車流</b><select id="tfm" aria-label="台65車流模式"><option value="off">離峰</option><option value="peak">尖峰</option><option value="jam">壅塞</option></select></div><div id="tft"></div><div class="wxh" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><b>日照與時間</b><select id="tmm" aria-label="場景時間"><option value="live">即時（台北時間）</option><option value="set">指定日期時間</option><option value="full">夜晚（滿月示範）</option><option value="new">夜晚（新月示範）</option></select></div><div id="tset" hidden><div class="trow"><input type="date" id="tdate" aria-label="日期"><span id="tlab">12:00</span></div><input type="range" id="thr" min="0" max="1439" step="5" value="720" aria-label="時間"><div class="tq"><button data-h="7">07:00</button><button data-h="9">09:00</button><button data-h="12">12:00</button><button data-h="15">15:00</button><button data-h="17">17:00</button></div></div><div id="sunt"></div><label class="chk" style="margin-top:4px"><input type="checkbox" id="shd" checked>建築投影（日照陰影）</label><div class="wxh" style="margin-top:6px"><b>月相</b></div><div id="moonw"><canvas id="moonc" width="112" height="112" aria-label="月相圖"></canvas><div id="moont"></div></div></div>
  <aside id="side">
+  <button id="sideh" aria-expanded="false"><span class="grip"></span><span id="sidet">統計與圖層</span><span class="arr">▲</span></button>
   <div class="hd">
    <div id="kpi">
     <div><b id="k1">–</b><span>容積樓地板（萬坪）</span></div>
@@ -152,8 +179,15 @@ button,input,select{font:inherit;color:inherit}
    <div class="row"><label for="unit">平均每戶權狀坪數</label><output id="unitO"></output><input type="range" id="unit" min="15" max="60" step="1" value="30"></div>
   </div>
  </aside>
+ <div id="nav" role="group" aria-label="地圖導覽">
+  <button data-a="in" aria-label="放大">＋</button><button data-a="out" aria-label="縮小">－</button>
+  <button data-a="rl" aria-label="向左旋轉">↺</button><button data-a="rr" aria-label="向右旋轉">↻</button>
+  <button data-a="north" aria-label="回到正北" title="回到正北"><svg viewBox="0 0 24 24" width="22" height="22" id="needle"><path d="M12 2 16 12H8z" fill="#d23c43"/><path d="M12 22 8 12h8z" fill="currentColor" opacity=".55"/></svg></button><button data-a="tilt" id="tiltb" aria-label="切換 2D／3D">2D</button>
+  <button data-a="home" class="wide" aria-label="重設視角">重設視角</button>
+ </div>
+ <button id="wxbtn" aria-expanded="false" aria-controls="wxp">天氣・時間 ▾</button>
  <div id="info" hidden></div>
- <div id="hint"><span class="h">拖曳平移・右鍵或 Ctrl＋拖曳旋轉・點街廓看細節<br></span>底圖 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</div>
+ <div id="hint"><span class="h" id="hintt">拖曳平移・右鍵或 Ctrl＋拖曳旋轉・點街廓看細節<br></span>底圖 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</div>
 </section>
 
 <style>
@@ -356,7 +390,7 @@ const ease=x=>x<.5?2*x*x:1-((-2*x+2)**2)/2;
 function distAt(t){for(const g of LEGS){if(t<g.t0)return{d:g.d0,stop:true};if(t<=g.t0+g.T)return{d:g.d0+ease((t-g.t0)/g.T)*g.L,stop:false}}return null}
 const TRAINS=[{dir:1,ph:0},{dir:-1,ph:.5}];
 const CAR=6.2,GAP=.7,NCAR=6,HW=1.5;
-let Z=innerWidth<820?13.85:14.6;const zk=()=>Math.min(3.2,Math.max(1,2**((16.4-Z)*.75)));
+let Z=innerWidth<820?13.85:14.6;let IVS0=null,VS=null;const zk=()=>Math.min(3.2,Math.max(1,2**((16.4-Z)*.75)));
 function rect(a,b,w){const dx=(b[0]-a[0])*KX,dy=(b[1]-a[1])*KY,l=Math.hypot(dx,dy)||1,nx=-dy/l*w/KX,ny=dx/l*w/KY;return[[a[0]+nx,a[1]+ny],[b[0]+nx,b[1]+ny],[b[0]-nx,b[1]-ny],[a[0]-nx,a[1]-ny]]}
 function carPoly(f,b,w,nf,nb){
  // f=前端距離, b=後端距離；nf/nb=該端是否為流線車鼻
@@ -480,8 +514,8 @@ function wxApply(){const L=WX.live,m=WX.mode;let b;
  const t=$('wxt');if(t){const src=m==='live'?(L?'即時 · '+(L.time||'').slice(11,16)+' 更新':(WX.err||'讀取中…')):'手動模擬';
   const temp=L?`<span class="big">${Math.round(L.temp)}°C</span> `:'';
   t.innerHTML=`${temp}${wxName(code)}<br>雲量 ${Math.round(cover*100)}%`+(L?` · 濕度 ${L.rh}%<br>${wxDir(wdir)} ${Math.round(wspd)} km/h`:'')+(rain?` · 降雨 ${(b.precip||0).toFixed(1)} mm`:'')+`<br><small>${src}</small>`}
- wxOverlay();
- if(D)draw()}
+ wxOverlay();chipSync();
+ chipSync();if(D)draw()}
 function wxOverlay(){const {fog,dark}=WX.E; const fd=$('wxfog');if(fd)fd.style.background=S.wx&&fog>0?`linear-gradient(to bottom,rgba(214,220,226,${(.9*fog).toFixed(2)}) 0%,rgba(214,220,226,${(.55*fog).toFixed(2)}) 40%,rgba(214,220,226,${(.18*fog).toFixed(2)}) 80%,rgba(214,220,226,0) 100%)`:'none'; const dd=$('wxdim');if(dd)dd.style.background=S.wx&&dark>0?`rgba(18,26,38,${(dark*.28).toFixed(2)})`:'none';}
 function wxClouds(){let seed=777;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const E=WX.E,n=Math.round(E.cover*80);const cl=[];
  const low=E.thunder?210:E.rain>0?250:320;
@@ -595,11 +629,26 @@ function skyUpdate(){const now=skyTime(),M=SKY.mode;const sp=AST.sun(now,SKY.LAT
  if(demo)txt+='<br><small>月相示範（非實況）</small>';
  else{const mr=moonRiseSet(now);txt+=`<br>${mp.alt>0?`月亮在${azName(mp.az)}方，仰角 ${Math.round(mp.alt)}°`:'月亮在地平線下'}<br><small>月出 ${mr.rise?hhmm(mr.rise):'—'}・月落 ${mr.set?hhmm(mr.set):'—'}</small>`}
  txt+=`<br><small>${n>.5?(m>.5?'夜景：月光明亮，建築輪廓清楚':m>.15?'夜景：月光微弱':'夜景：無月光，較暗'):gold>.3?'晨昏：金橘色光線':'場景：白天'}</small>`;
- $('moont').innerHTML=txt}
+ $('moont').innerHTML=txt;chipSync()}
 $('tmm').addEventListener('change',e=>{SKY.mode=e.target.value;$('tset').hidden=SKY.mode!=='set';if(SKY.mode==='set'&&!$('tdate').value){const d=new Date();$('tdate').value=tpeDateStr(d);const p=new Date(d.toLocaleString('en-US',{timeZone:'Asia/Taipei'}));$('thr').value=p.getHours()*60+p.getMinutes()}skyUpdate()});
 $('thr').addEventListener('input',skyUpdate);$('tdate').addEventListener('change',skyUpdate);$('shd').addEventListener('change',skyUpdate);
 document.querySelectorAll('#tset .tq button').forEach(b=>b.addEventListener('click',()=>{$('thr').value=+b.dataset.h*60;skyUpdate()}));
 setInterval(skyUpdate,60000);
+
+// ── 導覽按鈕與手機版面 ──
+function navSync(){const v=VS||IVS0;if(!v)return;const n=$('needle');if(n)n.style.transform=`rotate(${-v.bearing}deg)`;const t=$('tiltb');if(t)t.textContent=v.pitch>5?'2D':'3D'}
+function flyView(ch){const v=Object.assign({},IVS0,VS||{},ch);v.zoom=Math.max(12,Math.min(19,v.zoom));v.pitch=Math.max(0,Math.min(75,v.pitch));
+ deckgl.setProps({initialViewState:Object.assign(v,{transitionDuration:still.matches?0:380,transitionInterpolator:new deck.LinearInterpolator(['longitude','latitude','zoom','bearing','pitch'])})})}
+document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{const v=VS||IVS0;switch(b.dataset.a){
+ case'in':flyView({zoom:v.zoom+.8});break;case'out':flyView({zoom:v.zoom-.8});break;
+ case'rl':flyView({bearing:v.bearing-30});break;case'rr':flyView({bearing:v.bearing+30});break;
+ case'north':flyView({bearing:0});break;case'tilt':flyView({pitch:v.pitch>5?0:55});break;
+ case'home':flyView(Object.assign({},IVS0));break}}));
+$('sideh').addEventListener('click',()=>{const o=$('side').classList.toggle('open');$('sideh').setAttribute('aria-expanded',o)});
+$('wxbtn').addEventListener('click',()=>{const o=$('wxp').classList.toggle('open');$('wxbtn').setAttribute('aria-expanded',o)});
+if(matchMedia('(pointer:coarse)').matches)$('hintt').innerHTML='單指平移・雙指縮放／旋轉・雙指上下滑傾斜<br>';
+function chipSync(){const b=$('wxbtn');if(!b)return;const code=(WX.mode==='live'&&WX.live)?WX.live.code:(WXP[WX.mode]||{code:0}).code;let t='';try{t=hhmm(skyTime())}catch(e){}b.textContent=`${wxName(code)}・${t} ▾`}
+setInterval(chipSync,30000);
 $('wxm').value=WX.mode;$('wxm').addEventListener('change',e=>{WX.mode=e.target.value;wxApply()});
 wxFetch();setInterval(()=>{if(WX.mode==='live')wxFetch()},15*60*1000);
 
@@ -671,8 +720,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&sel){sel=null;info();render(
 new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);setTimeout(skyUpdate,0);
 deckgl=new deck.Deck({parent:$('map'),
- initialViewState:{longitude:innerWidth<820?121.4475:121.4462,latitude:innerWidth<820?25.0032:25.0015,zoom:innerWidth<820?13.85:14.6,pitch:52,bearing:-18,maxPitch:75,minZoom:12,maxZoom:19},
- controller:true,views:new deck.MapView({repeat:false}),layerFilter:({layer,renderPass})=>renderPass!=='shadow'||/^(obld|depot|vol|prj$|cars$|tcar|btcar|lrt$)/.test(layer.id),onViewStateChange:({viewState})=>{Z=viewState.zoom},
+ initialViewState:(IVS0={longitude:innerWidth<820?121.4475:121.4462,latitude:innerWidth<820?25.0032:25.0015,zoom:innerWidth<820?13.85:14.6,pitch:52,bearing:-18,maxPitch:75,minZoom:12,maxZoom:19}),
+ controller:{touchRotate:true,inertia:300},views:new deck.MapView({repeat:false}),layerFilter:({layer,renderPass})=>renderPass!=='shadow'||/^(obld|depot|vol|prj$|cars$|tcar|btcar|lrt$)/.test(layer.id),onViewStateChange:({viewState})=>{Z=viewState.zoom;VS=viewState;navSync()},
  effects:[new deck.LightingEffect({a:new deck.AmbientLight({color:[255,255,255],intensity:1.1}),d:new deck.DirectionalLight({color:[255,245,225],intensity:1.6,direction:[-2,-5,-4]}),d2:new deck.DirectionalLight({color:[200,215,255],intensity:.5,direction:[3,2,-2]})})],
  getCursor:({isHovering,isDragging})=>isDragging?'grabbing':isHovering?'pointer':'grab',
  getTooltip:({object,layer})=>{if(!object)return null;const ts={fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'};if(layer.id==='prj'){const I=PRJ_INFO[object.pr.name];return{text:`${object.pr.name}\n${I.tip}`,style:ts}}if(layer.id==='depot')return{text:object.n+(object.n.includes('駐車棚')?'\n開放式棚架，約 320 × 110 m':object.n.includes('檢修工廠')?'\n雙跨鋼構廠房＋東側辦公附屬棟':''),style:ts};if(layer.id==='lrts')return{text:`泰山板橋輕軌 ${object.n}\n${object.t}`,style:ts};if(layer.id==='lrt')return{text:'泰山板橋輕軌（規劃中）\n平面段，沿 2-7 號道路與合安路（2-4 號道路）',style:ts};if(layer.id==='lrtd')return{text:'泰山板橋輕軌（規劃中）\n確切路線未公布，此段為示意',style:ts};if(layer.id==='obld')return{text:(object.n||'現況建物')+(object.l?`・${object.l} 層・約 ${Math.round(object.h)} m`+(object.src?'\n'+object.src:object.fs==='n'?'\n樓層：國土測繪中心樓層數圖層':''):`・樓層不明，以約 ${object.h} m 示意`),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}};const p=layer.id==='vol'?object.p:layer.id==='ground'?object:null;if(!p)return null;const c=CALC.get(p.id);
