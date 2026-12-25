@@ -331,7 +331,15 @@ function compute(){CALC=new Map();GPL=D.plots.flatMap(p=>p.gp?p.gp.map(g=>Object
 
 // ── 周邊地形（遠山）：AWS Terrain Tiles 高程，約 52 × 44 km，計畫區周邊維持平地 ──
 const TER={mesh:null,cv:null,key:'',ver:0,elev:null};let RMASK=null;let WATERC=[96,140,178];
+let TRZ=null;
+function trNear(x,y){const b=TRZ.bb;if(x<b[0]||x>b[1]||y<b[2]||y>b[3])return false;let inside=false,dm=1e9;
+ for(let i=0,j=TRZ.length-1;i<TRZ.length;j=i++){const[xi,yi]=TRZ[i],[xj,yj]=TRZ[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)inside=!inside;
+  const dx=xj-xi,dy=yj-yi,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-xi)*dx+(y-yi)*dy)/l2)),ex=xi+t*dx-x,ey=yi+t*dy-y;dm=Math.min(dm,Math.hypot(ex,ey))}
+ return inside||dm<160}
 function terPrep(){if(TER.mesh||!D||!D.dem)return TER.mesh;const M=D.dem,C=M.c,R=M.r;const bin=atob(M.b64);
+ // 鐵路地下化 U 型槽：槽下方的地形壓低，避免地形面擋住槽內軌道
+ if(D.trench&&!TRZ){const O2=[121.452,25.006];TRZ=D.trench.map(p=>[(p[0]-121.452)*111320*Math.cos(25*Math.PI/180),(p[1]-25.006)*110574]);
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[px,py]of TRZ){x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py)}TRZ.bb=[x0-170,x1+170,y0-170,y1+170]}
  if(D.rivers&&!RMASK){const mb=atob(D.rivers.mask);RMASK=new Uint8Array(C*R);for(let i=0;i<C*R;i++)RMASK[i]=(mb.charCodeAt(i>>3)>>(7-(i&7)))&1;TER.mf=new Float32Array(C*R);for(let i=0;i<C*R;i++)TER.mf[i]=RMASK[i]}
  const O=[121.452,25.006],kx=111320*Math.cos(25*Math.PI/180),ky=110574,[bx0,bx1,by0,by1]=M.box;
  const ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
@@ -339,7 +347,7 @@ function terPrep(){if(TER.mesh||!D||!D.dem)return TER.mesh;const M=D.dem,C=M.c,R
  for(let r=0;r<R;r++)for(let c=0;c<C;c++){const k=r*C+c,e=bin.charCodeAt(k)*M.step;raw[k]=e;
   const lon=M.lon0+(M.lon1-M.lon0)*c/(C-1),lat=M.lat1-(M.lat1-M.lat0)*r/(R-1),x=(lon-O[0])*kx,y=(lat-O[1])*ky;
   const dx=Math.max(bx0-x,0,x-bx1),dy=Math.max(by0-y,0,y-by1),f=ss(300,3000,Math.hypot(dx,dy));
-  let z=Math.max(0,e-10)*f-3;if(RMASK&&RMASK[k])z=Math.min(z,-7);el[k]=z;pos[k*3]=x;pos[k*3+1]=y;pos[k*3+2]=z;uv[k*2]=c/(C-1);uv[k*2+1]=r/(R-1)}
+  let z=Math.max(0,e-10)*f-3;if(RMASK&&RMASK[k])z=Math.min(z,-7);if(TRZ&&trNear(x,y))z=Math.min(z,-14);el[k]=z;pos[k*3]=x;pos[k*3+1]=y;pos[k*3+2]=z;uv[k*2]=c/(C-1);uv[k*2+1]=r/(R-1)}
  const nor=new Float32Array(C*R*3),dxm=(M.lon1-M.lon0)/(C-1)*kx,dym=(M.lat1-M.lat0)/(R-1)*ky;
  for(let r=0;r<R;r++)for(let c=0;c<C;c++){const k=r*C+c,zl=el[r*C+Math.max(0,c-1)],zr=el[r*C+Math.min(C-1,c+1)],zu=el[Math.max(0,r-1)*C+c],zd=el[Math.min(R-1,r+1)*C+c];
   const gx=(zr-zl)/(2*dxm),gy=(zu-zd)/(2*dym),l=Math.hypot(gx,gy,1);nor[k*3]=-gx/l;nor[k*3+1]=-gy/l;nor[k*3+2]=1/l}
