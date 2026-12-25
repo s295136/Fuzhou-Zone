@@ -390,6 +390,11 @@ const ease=x=>x<.5?2*x*x:1-((-2*x+2)**2)/2;
 function distAt(t){for(const g of LEGS){if(t<g.t0)return{d:g.d0,stop:true};if(t<=g.t0+g.T)return{d:g.d0+ease((t-g.t0)/g.T)*g.L,stop:false}}return null}
 const TRAINS=[{dir:1,ph:0},{dir:-1,ph:.5}];
 const CAR=6.2,GAP=.7,NCAR=6,HW=1.5;
+// 光源：整個頁面只建立一次，之後只改數值（重建會讓陰影貼圖失效、殘留在畫面上）
+const AMB=new deck.AmbientLight({color:[255,255,255],intensity:1.3});
+const KEY=new deck.DirectionalLight({color:[255,245,225],intensity:1.6,direction:[-.3,-.75,-.6],_shadow:true});
+const LFX=new deck.LightingEffect({a:AMB,k:KEY});LFX.shadowColor=[.07,.1,.18,0];
+let SHADOW_ON=false;
 let Z=innerWidth<820?13.85:14.6;let IVS0=null,VS=null;const zk=()=>Math.min(3.2,Math.max(1,2**((16.4-Z)*.75)));
 function rect(a,b,w){const dx=(b[0]-a[0])*KX,dy=(b[1]-a[1])*KY,l=Math.hypot(dx,dy)||1,nx=-dy/l*w/KX,ny=dx/l*w/KY;return[[a[0]+nx,a[1]+ny],[b[0]+nx,b[1]+ny],[b[0]-nx,b[1]-ny],[a[0]-nx,a[1]-ny]]}
 function carPoly(f,b,w,nf,nb){
@@ -610,11 +615,15 @@ function skyUpdate(){const now=skyTime(),M=SKY.mode;const sp=AST.sun(now,SKY.LAT
  const sunUp=cl01((salt+1)/6),sunCol=mix([255,150,70],[255,246,228],cl01(salt/22));
  const ca=Math.cos(malt*r),mdir=[-Math.sin(maz*r)*ca,-Math.cos(maz*r)*ca,-Math.max(.25,Math.sin(malt*r))];
  const shadowOn=$('shd').checked&&sunUp>.2&&!demo;
- const lights={a:new deck.AmbientLight({color:mix(mix([255,255,255],[255,214,180],gold),[130,148,190],n),intensity:(1-n)*(.62+.35*cl01(salt/30))+n*(.5+.55*m)})};
- if(sunUp>0)lights.s=new deck.DirectionalLight({color:sunCol,intensity:sunUp*(1.25+.55*cl01(salt/40)),direction:sdir,_shadow:shadowOn});
- lights.f=new deck.DirectionalLight({color:mix([200,215,255],[120,140,190],n),intensity:.38*(1-n)+.1,direction:[-sdir[0]*.6,-sdir[1]*.6,-1]});
- if(n>0)lights.m=new deck.DirectionalLight({color:[190,205,240],intensity:n*(.15+.9*m),direction:mdir});
- if(deckgl)deckgl.setProps({effects:[new deck.LightingEffect(Object.assign(lights,{}))].map(e=>{e.shadowColor=[.07,.1,.18,isDark()?.55:.42];return e})});
+ const norm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
+ const day=1-n;
+ AMB.color=mix(mix([255,255,255],[255,214,180],gold),[130,148,190],n);
+ AMB.intensity=day*(.9+.35*cl01(salt/30))+n*(.5+.55*m);
+ if(n<.5){KEY.color=sunCol;KEY.intensity=sunUp*(1.25+.55*cl01(salt/40));KEY.direction=norm(sdir)}
+ else{KEY.color=[190,205,240];KEY.intensity=n*(.15+.9*m);KEY.direction=norm(mdir)}
+ SHADOW_ON=shadowOn;
+ LFX.shadowColor=[.07,.1,.18,shadowOn?(isDark()?.55:.42):0];
+ if(deckgl)deckgl.redraw(true);
  // 天空顏色
  const top=mix(mix([118,170,232],[64,86,158],gold),[6,10,26],n),bot=mix(mix([206,226,246],[255,168,96],gold),[18,28,54],n);
  const mp_=$('map');if(mp_)mp_.style.background=`linear-gradient(to bottom,rgb(${top}) 0%,rgb(${bot}) 55%)`;
@@ -721,8 +730,8 @@ new MutationObserver(render).observe(document.documentElement,{attributes:true,a
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);setTimeout(skyUpdate,0);
 deckgl=new deck.Deck({parent:$('map'),
  initialViewState:(IVS0={longitude:innerWidth<820?121.4475:121.4462,latitude:innerWidth<820?25.0032:25.0015,zoom:innerWidth<820?13.85:14.6,pitch:52,bearing:-18,maxPitch:75,minZoom:12,maxZoom:19}),
- controller:{touchRotate:true,inertia:300},views:new deck.MapView({repeat:false}),layerFilter:({layer,renderPass})=>renderPass!=='shadow'||/^(obld|depot|vol|prj$|cars$|tcar|btcar|lrt$)/.test(layer.id),onViewStateChange:({viewState})=>{Z=viewState.zoom;VS=viewState;navSync()},
- effects:[new deck.LightingEffect({a:new deck.AmbientLight({color:[255,255,255],intensity:1.1}),d:new deck.DirectionalLight({color:[255,245,225],intensity:1.6,direction:[-2,-5,-4]}),d2:new deck.DirectionalLight({color:[200,215,255],intensity:.5,direction:[3,2,-2]})})],
+ controller:{touchRotate:true,inertia:300},views:new deck.MapView({repeat:false}),layerFilter:({layer,renderPass})=>renderPass!=='shadow'||(SHADOW_ON&&/^(obld|depot|vol|prj$|cars$|tcar|btcar|lrt$)/.test(layer.id)),onViewStateChange:({viewState})=>{Z=viewState.zoom;VS=viewState;navSync()},
+ effects:[LFX],
  getCursor:({isHovering,isDragging})=>isDragging?'grabbing':isHovering?'pointer':'grab',
  getTooltip:({object,layer})=>{if(!object)return null;const ts={fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'};if(layer.id==='prj'){const I=PRJ_INFO[object.pr.name];return{text:`${object.pr.name}\n${I.tip}`,style:ts}}if(layer.id==='depot')return{text:object.n+(object.n.includes('駐車棚')?'\n開放式棚架，約 320 × 110 m':object.n.includes('檢修工廠')?'\n雙跨鋼構廠房＋東側辦公附屬棟':''),style:ts};if(layer.id==='lrts')return{text:`泰山板橋輕軌 ${object.n}\n${object.t}`,style:ts};if(layer.id==='lrt')return{text:'泰山板橋輕軌（規劃中）\n平面段，沿 2-7 號道路與合安路（2-4 號道路）',style:ts};if(layer.id==='lrtd')return{text:'泰山板橋輕軌（規劃中）\n確切路線未公布，此段為示意',style:ts};if(layer.id==='obld')return{text:(object.n||'現況建物')+(object.l?`・${object.l} 層・約 ${Math.round(object.h)} m`+(object.src?'\n'+object.src:object.fs==='n'?'\n樓層：國土測繪中心樓層數圖層':''):`・樓層不明，以約 ${object.h} m 示意`),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}};const p=layer.id==='vol'?object.p:layer.id==='ground'?object:null;if(!p)return null;const c=CALC.get(p.id);
   return{text:(p.n||p.z)+(c&&!c.pub&&!c.exist?`\n${c.floors} 層・容積率 ${fmt(c.far)}%`:''),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}}},
