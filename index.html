@@ -330,40 +330,54 @@ let CALC=new Map();
 function compute(){CALC=new Map();GPL=D.plots.flatMap(p=>p.gp?p.gp.map(g=>Object.assign(Object.create(p),{p:g})):[p]);for(const p of D.plots)CALC.set(p.id,calc(p))}
 
 // ── 周邊地形（遠山）：AWS Terrain Tiles 高程，約 52 × 44 km，計畫區周邊維持平地 ──
-const TER={mesh:null,cv:null,key:'',ver:0,elev:null};
+const TER={mesh:null,cv:null,key:'',ver:0,elev:null};let RMASK=null;let WATERC=[96,140,178];
 function terPrep(){if(TER.mesh||!D||!D.dem)return TER.mesh;const M=D.dem,C=M.c,R=M.r;const bin=atob(M.b64);
+ if(D.rivers&&!RMASK){const mb=atob(D.rivers.mask);RMASK=new Uint8Array(C*R);for(let i=0;i<C*R;i++)RMASK[i]=(mb.charCodeAt(i>>3)>>(7-(i&7)))&1;TER.mf=new Float32Array(C*R);for(let i=0;i<C*R;i++)TER.mf[i]=RMASK[i]}
  const O=[121.452,25.006],kx=111320*Math.cos(25*Math.PI/180),ky=110574,[bx0,bx1,by0,by1]=M.box;
  const ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
  const pos=new Float32Array(C*R*3),uv=new Float32Array(C*R*2),el=new Float32Array(C*R),raw=new Float32Array(C*R);
  for(let r=0;r<R;r++)for(let c=0;c<C;c++){const k=r*C+c,e=bin.charCodeAt(k)*M.step;raw[k]=e;
   const lon=M.lon0+(M.lon1-M.lon0)*c/(C-1),lat=M.lat1-(M.lat1-M.lat0)*r/(R-1),x=(lon-O[0])*kx,y=(lat-O[1])*ky;
   const dx=Math.max(bx0-x,0,x-bx1),dy=Math.max(by0-y,0,y-by1),f=ss(300,3000,Math.hypot(dx,dy));
-  const z=Math.max(0,e-10)*f-3;el[k]=z;pos[k*3]=x;pos[k*3+1]=y;pos[k*3+2]=z;uv[k*2]=c/(C-1);uv[k*2+1]=r/(R-1)}
+  let z=Math.max(0,e-10)*f-3;if(RMASK&&RMASK[k])z=Math.min(z,-7);el[k]=z;pos[k*3]=x;pos[k*3+1]=y;pos[k*3+2]=z;uv[k*2]=c/(C-1);uv[k*2+1]=r/(R-1)}
  const nor=new Float32Array(C*R*3),dxm=(M.lon1-M.lon0)/(C-1)*kx,dym=(M.lat1-M.lat0)/(R-1)*ky;
  for(let r=0;r<R;r++)for(let c=0;c<C;c++){const k=r*C+c,zl=el[r*C+Math.max(0,c-1)],zr=el[r*C+Math.min(C-1,c+1)],zu=el[Math.max(0,r-1)*C+c],zd=el[Math.min(R-1,r+1)*C+c];
   const gx=(zr-zl)/(2*dxm),gy=(zu-zd)/(2*dym),l=Math.hypot(gx,gy,1);nor[k*3]=-gx/l;nor[k*3+1]=-gy/l;nor[k*3+2]=1/l}
  const idx=new Uint32Array((C-1)*(R-1)*6);let n=0;for(let r=0;r<R-1;r++)for(let c=0;c<C-1;c++){const a=r*C+c,b=a+1,d=a+C,e=d+1;idx[n++]=a;idx[n++]=d;idx[n++]=b;idx[n++]=b;idx[n++]=d;idx[n++]=e}
  TER.elev=raw;TER.C=C;TER.R=R;TER.pos=pos;
  TER.mesh={attributes:{positions:{value:pos,size:3},normals:{value:nor,size:3},texCoords:{value:uv,size:2}},indices:{value:idx,size:1}};return TER.mesh}
-function terTexture(haze,hk,dk){const key=haze.join()+'|'+hk.toFixed(2)+'|'+dk;if(TER.cv&&TER.key===key)return TER.cv;TER.key=key;TER.ver++;
+function terTexture(haze,hk,dk){const key=haze.join()+'|'+hk.toFixed(2)+'|'+dk+'|'+WATERC.join();if(TER.cv&&TER.key===key)return TER.cv;TER.key=key;TER.ver++;
  const C=TER.C,R=TER.R,S2=2,W=C*S2,H=R*S2;const cv=TER.cv||document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),im=g.createImageData(W,H),p=im.data;
  const st=dk?[[0,[26,46,66]],[1,[38,44,52]],[40,[40,50,46]],[150,[36,56,44]],[400,[32,58,44]],[900,[30,52,42]]]:[[0,[168,200,226]],[1,[218,214,200]],[40,[208,214,186]],[150,[186,206,164]],[400,[146,180,132]],[900,[112,150,110]]];
  const pal=e=>{if(e<=.5)return st[0][1];for(let i=2;i<st.length;i++)if(e<st[i][0]){const t=(e-st[i-1][0])/(st[i][0]-st[i-1][0]);return st[i-1][1].map((v,j)=>v+(st[i][1][j]-v)*t)}return st[st.length-1][1]};
  const cx=(C-1)*(121.452-D.dem.lon0)/(D.dem.lon1-D.dem.lon0),cy=(R-1)*(D.dem.lat1-25.006)/(D.dem.lat1-D.dem.lat0),cell=150;
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const u=x/S2,v=y/S2,c0=Math.min(C-2,Math.floor(u)),r0=Math.min(R-2,Math.floor(v)),fu=u-c0,fv=v-r0,E=TER.elev;
   const e=E[r0*C+c0]*(1-fu)*(1-fv)+E[r0*C+c0+1]*fu*(1-fv)+E[(r0+1)*C+c0]*(1-fu)*fv+E[(r0+1)*C+c0+1]*fu*fv;
-  const col=pal(e),d=Math.hypot(u-cx,v-cy)*cell,eg=Math.min(u,v,C-1-u,R-1-v)*cell,f=Math.max(Math.min(.82,Math.max(0,(d-3500)/26000)*hk),1-Math.min(1,eg/4000));const k=(y*W+x)*4;
+  let col=(e<=.5&&!(u<(C-1)*.42&&v<(R-1)*.17))?st[1][1]:pal(e);if(TER.mf){const F=TER.mf,w=F[r0*C+c0]*(1-fu)*(1-fv)+F[r0*C+c0+1]*fu*(1-fv)+F[(r0+1)*C+c0]*(1-fu)*fv+F[(r0+1)*C+c0+1]*fu*fv;if(w>0){const dd=Math.hypot(u-cx,v-cy)*cell,t=Math.min(1,w*1.4)*Math.max(0,Math.min(1,(dd-3000)/5000));col=col.map((v,i)=>v+(WATERC[i]-v)*t)}}
+  const d=Math.hypot(u-cx,v-cy)*cell,eg=Math.min(u,v,C-1-u,R-1-v)*cell,f=Math.max(Math.min(.82,Math.max(0,(d-3500)/26000)*hk),1-Math.min(1,eg/4000));const k=(y*W+x)*4;
   p[k]=col[0]+(haze[0]-col[0])*f;p[k+1]=col[1]+(haze[1]-col[1])*f;p[k+2]=col[2]+(haze[2]-col[2])*f;p[k+3]=255}
  g.putImageData(im,0,0);return TER.cv=cv}
 let TERHAZE=[206,226,246],TERHK=.6;
 function terrainLayers(){if(!S.ter||!terPrep())return[];const dk=isDark();const tex=terTexture(TERHAZE,TERHK,dk);
  return[new deck.SimpleMeshLayer({id:'terrain',data:[0],mesh:TER.mesh,texture:tex,coordinateSystem:deck.COORDINATE_SYSTEM.METER_OFFSETS,coordinateOrigin:[121.452,25.006,0],getPosition:[0,0,0],getColor:[255,255,255],material:{ambient:.42,diffuse:.4,shininess:4,specularColor:[10,10,10]},shadowEnabled:false,updateTriggers:{texture:TER.ver}})]}
+
+// ── 河川：大漢溪、新店溪、淡水河、基隆河等（OSM 河面），堤防立體 ──
+const RIV={w:null,dk:null};
+function riverLayers(){if(!D||!D.rivers)return[];const dk=isDark();const hz=TERHAZE,hk=TERHK;
+ const fog=dd=>Math.min(.82,Math.max(0,(dd-3500)/26000)*hk);
+ const wc=d=>{const f=fog(d.d);return[...WATERC.map((v,i)=>Math.round(v+(hz[i]-v)*f)),255]};
+ const kc=dk?[78,82,90]:[200,198,190];
+ return[new deck.SolidPolygonLayer({id:'rwater',data:D.rivers.w,getPolygon:d=>d.p.map(r=>r.map(q=>[q[0],q[1],-1.5])),getFillColor:wc,material:{ambient:.5,diffuse:.35,shininess:60,specularColor:[200,210,220]},shadowEnabled:false,updateTriggers:{getFillColor:[WATERC.join(),hz.join(),hk]}}),
+  new deck.SolidPolygonLayer({id:'rdike',data:D.rivers.dk,extruded:true,getPolygon:d=>d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h||7,getFillColor:d=>{const f=fog(d.d);return[...kc.map((v,i)=>Math.round(v+(hz[i]-v)*f)),255]},material:{ambient:.5,diffuse:.55,shininess:8},shadowEnabled:false,updateTriggers:{getFillColor:[dk,hz.join(),hk]}})]}
+function riverGlints(t){if(!D||!D.rivers||SKY.n>.5||(WXON()&&WX.E.rain>0))return[];
+ return[new deck.ScatterplotLayer({id:'rglint',data:D.rivers.sp,getPosition:d=>[d[0],d[1],-1],getRadius:4,radiusUnits:'meters',radiusMinPixels:1,radiusMaxPixels:3,getFillColor:d=>{const a=Math.pow(Math.max(0,Math.sin(t*1.7+d[2]*3)),12);return[255,252,235,Math.round(a*220)]},parameters:{depthMask:false},updateTriggers:{getFillColor:t}})]}
 function render(){
  if(!D)return;
  const dk=isDark(),ink=dk?[238,240,242]:[22,24,28],bgc=dk?[17,21,26]:[243,241,234];
  const vols=[];if(S.sim)for(const p of D.plots)for(const s of shapes(p,CALC.get(p.id)))vols.push(s);
  const L=[
   ...terrainLayers(),
+  ...riverLayers(),
   new deck.SolidPolygonLayer({id:'ogreen',data:OSM.g,getPolygon:d=>d.p,getFillColor:dk?[34,52,36]:[205,226,192]}),
   new deck.SolidPolygonLayer({id:'owater',data:OSM.w.filter(d=>d.poly),getPolygon:d=>d.p,getFillColor:dk?[28,54,80]:[170,203,230]}),
   new deck.PathLayer({id:'oriver',data:OSM.w.filter(d=>!d.poly),getPath:d=>d.g,getWidth:d=>d.w,widthMinPixels:1,getColor:dk?[28,54,80]:[170,203,230],capRounded:true}),
@@ -374,7 +388,7 @@ function render(){
    getColor:d=>dk?(d.w>=11?[78,86,98]:[52,59,68]):(d.w>=11?[255,236,190]:[255,255,255]),updateTriggers:{getColor:dk}}),
   new deck.PathLayer({id:'orail',data:OSM.r,getPath:d=>d.g,getWidth:3,widthUnits:'meters',widthMinPixels:1.5,getColor:dk?[140,146,156]:[120,120,128]}),
   new deck.SolidPolygonLayer({id:'obld',data:OSM.b.filter(d=>d.i?(S.bi||ALWAYS_Z.has(d.z)):S.bo),extruded:true,pickable:true,getPolygon:d=>d.p,getElevation:d=>d.h,
-   getFillColor:d=>d.lm?(dk?[176,140,82,245]:[226,190,120,250]):(d.i||d.sl)?exCol(d,dk):(dk?[92,100,112,235]:[214,210,202,245]),material:{ambient:.5,diffuse:.55,shininess:8},updateTriggers:{getFillColor:dk}}),
+   getFillColor:d=>d.lm?(dk?[176,140,82,245]:[226,190,120,250]):(d.i||d.sl)?exCol(d,dk):(dk?[92,100,112,235]:[214,210,202,245]),material:{ambient:.5,diffuse:.55,shininess:8},shadowEnabled:false,updateTriggers:{getFillColor:dk}}),
   new deck.SolidPolygonLayer({id:'depot',data:(D.depot||[]).filter(d=>S.bi||['viad','pond','tra','hsr','trench','hd','mrt','hs','ntua','rj','cc','jh','es','res','yz'].includes(d.g)),extruded:true,pickable:true,getPolygon:d=>d.hl?[d.p,...d.hl].map(r=>r.map(q=>[q[0],q[1],d.z])):d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,getFillColor:d=>dk?[d.c[0]*.45,d.c[1]*.48,d.c[2]*.55,245]:[...d.c,252],material:{ambient:.52,diffuse:.55,shininess:14},updateTriggers:{getFillColor:dk}}),
   new deck.TextLayer({id:'lmk',data:(D.lmk||[]).filter(d=>d.mrt||S.bo),getPosition:d=>[...d.c,d.z],getText:d=>d.t,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:d=>d.mrt?15:12,getColor:d=>d.mrt?[40,96,176,255]:ink,outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},billboard:true,updateTriggers:{getColor:dk,outlineColor:dk}}),
   ...(S.xbz&&D.glows?(()=>{const C={blue:dk?[[120,200,255],[90,170,255],[150,215,255]]:[[70,150,245],[60,140,240],[40,120,230]],gold:dk?[[255,205,110],[255,190,90],[255,220,140]]:[[245,170,40],[240,160,30],[220,140,20]],diamond:dk?[[200,235,255],[190,225,255],[235,245,255]]:[[150,205,255],[175,215,255],[120,170,245]]};const L=[];
@@ -658,7 +672,8 @@ function skyUpdate(){const now=skyTime(),M=SKY.mode;const sp=AST.sun(now,SKY.LAT
  if(deckgl)deckgl.redraw(true);
  // 天空顏色
  const top=mix(mix([118,170,232],[64,86,158],gold),[6,10,26],n),bot=mix(mix([206,226,246],[255,168,96],gold),[18,28,54],n);
- {const hz=bot.map(v=>Math.round(v)),hk=.6+(WXON()?Math.min(.38,WX.E.fog*.5+WX.E.rain*.25):0);if(hz.join()!==TERHAZE.join()||Math.abs(hk-TERHK)>.03){TERHAZE=hz;TERHK=hk;if(D&&S.ter)render()}}
+ {const wcn=mix(mix(mix([92,138,178],top,.35),[150,110,90],gold*.5),[22,32,52],n).map(v=>Math.round(v));const wchg=wcn.join()!==WATERC.join();if(wchg)WATERC=wcn;
+ const hz=bot.map(v=>Math.round(v)),hk=.6+(WXON()?Math.min(.38,WX.E.fog*.5+WX.E.rain*.25):0);if(wchg||hz.join()!==TERHAZE.join()||Math.abs(hk-TERHK)>.03){TERHAZE=hz;TERHK=hk;if(D&&S.ter)render()}}
  const mp_=$('map');if(mp_)mp_.style.background=`linear-gradient(to bottom,rgb(${top}) 0%,rgb(${bot}) 55%)`;
  const ov=$('nightov');if(ov){ov.style.background=gold>.05&&n<.8?`linear-gradient(to bottom,rgba(255,150,70,${(gold*.16).toFixed(3)}),rgba(255,120,60,${(gold*.06).toFixed(3)}))`:'#06102a';ov.style.opacity=gold>.05&&n<.8?1:(n*(AUTODARK?.32-.2*m:.66-.28*m)).toFixed(3)}
  // 文字：太陽
@@ -701,7 +716,7 @@ function draw(){
  wxOverlay();
  const wxOn=WXON()&&(WX.E.cover>.02||WX.E.thunder);
  const on=(S.anim||wxOn)&&D;
- const TL=t=>[...(S.anim?[...(S.lrt?trainLayers(t):[]),...blueTrains(t),...carLayers(t)]:carLayers(0)),...weatherLayers(t)];
+ const TL=t=>[...(S.anim?[...(S.lrt?trainLayers(t):[]),...blueTrains(t),...carLayers(t),...riverGlints(t)]:carLayers(0)),...weatherLayers(t)];
  if(!on){deckgl.setProps({layers:D?[...BASE,...carLayers(0)]:BASE});return}
  if(still.matches){deckgl.setProps({layers:[...BASE,...(S.lrt?trainLayers(LEGS[1].t0-1):[]),...blueTrains(30),...carLayers(0),...weatherLayers(0)]});return}
  const tick=now=>{deckgl.setProps({layers:[...BASE,...TL((now-t0)/1000)]});raf=requestAnimationFrame(tick)};
