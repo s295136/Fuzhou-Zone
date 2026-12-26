@@ -188,7 +188,7 @@ button,input,select{font:inherit;color:inherit}
  </div>
  <button id="wxbtn" aria-expanded="false" aria-controls="wxp">天氣・時間 ▾</button>
  <div id="info" hidden></div>
- <div id="hint"><span class="h" id="hintt">拖曳平移・右鍵或 Ctrl＋拖曳旋轉・點街廓看細節<br></span>底圖 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</div>
+ <div id="hint"><span class="h" id="hintt">拖曳平移・右鍵或 Ctrl＋拖曳旋轉・點街廓看細節<br></span>底圖 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors<span id="owmcr" hidden>・雲量 © <a href="https://openweathermap.org/" target="_blank" rel="noopener">OpenWeather</a></span></div>
 </section>
 
 <style>
@@ -584,22 +584,48 @@ function wxApply(){const L=WX.live,m=WX.mode;let b;
 function wxOverlay(){const {fog,dark}=WX.E; const fd=$('wxfog');if(fd)fd.style.background=WXON()&&fog>0?`linear-gradient(to bottom,rgba(214,220,226,${(.9*fog).toFixed(2)}) 0%,rgba(214,220,226,${(.55*fog).toFixed(2)}) 40%,rgba(214,220,226,${(.18*fog).toFixed(2)}) 80%,rgba(214,220,226,0) 100%)`:'none'; const dd=$('wxdim');if(dd)dd.style.background=WXON()&&dark>0?`rgba(18,26,38,${(dark*.28).toFixed(2)})`:'none';}
 // 雲量分布圖（可無縫拼接的雜訊）：雲朵位置與地面雲影都由這張圖決定
 const CF={N:192,W:7000,f:null,ver:0,cv:null,cvKey:''};
+
+// ── OpenWeatherMap 雲量圖（Weather Maps 1.0，免費方案）：決定雲在哪一側多、哪一側少 ──
+const OWMK='9f48bc1598725ea41a8bc418d86bbe46';
+const OWM={g:null,n:48,mean:0,ok:false,t:0,err:''};
+async function owmFetch(){try{
+ const z=10,TS=256,S=TS*2**z,O=[121.452,25.006],kx=111320*Math.cos(25*Math.PI/180),ky=110574,H=CF.W/2;
+ const px=lon=>(lon+180)/360*S,py=lat=>{const p=lat*Math.PI/180;return(1-Math.log(Math.tan(p)+1/Math.cos(p))/Math.PI)/2*S};
+ const x0=px(O[0]-H/kx),x1=px(O[0]+H/kx),y0=py(O[1]+H/ky),y1=py(O[1]-H/ky);
+ const tx0=Math.floor(x0/TS),tx1=Math.floor(x1/TS),ty0=Math.floor(y0/TS),ty1=Math.floor(y1/TS);
+ const cv=document.createElement('canvas');cv.width=(tx1-tx0+1)*TS;cv.height=(ty1-ty0+1)*TS;const g=cv.getContext('2d');
+ const load=(x,y)=>new Promise((ok,no)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{g.drawImage(im,(x-tx0)*TS,(y-ty0)*TS);ok()};im.onerror=()=>no(new Error('tile'));im.src=`https://tile.openweathermap.org/map/clouds_new/${z}/${x}/${y}.png?appid=${OWMK}`});
+ const jobs=[];for(let x=tx0;x<=tx1;x++)for(let y=ty0;y<=ty1;y++)jobs.push(load(x,y));await Promise.all(jobs);
+ const d=g.getImageData(0,0,cv.width,cv.height).data,n=OWM.n,G=new Float32Array(n*n);let sum=0;
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const X=Math.min(cv.width-1,Math.max(0,Math.round(x0+(x1-x0)*(i+.5)/n-tx0*TS))),Y=Math.min(cv.height-1,Math.max(0,Math.round(y0+(y1-y0)*(j+.5)/n-ty0*TS)));const a=d[(Y*cv.width+X)*4+3]/255;G[j*n+i]=a;sum+=a}
+ OWM.g=G;OWM.mean=sum/(n*n);OWM.ok=true;OWM.err='';OWM.t=Date.now();
+ const cr=document.getElementById('owmcr');if(cr)cr.hidden=false;WX.cov=-1;wxApply()
+}catch(e){OWM.ok=false;OWM.err='OpenWeatherMap 雲量圖暫時無法取得，改用模擬分布'}}
+function owmAt(u,v){const n=OWM.n,G=OWM.g;const x=Math.min(n-1.001,Math.max(0,u*n-.5)),y=Math.min(n-1.001,Math.max(0,v*n-.5)),i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j;
+ return (G[j*n+i]*(1-fx)+G[j*n+i+1]*fx)*(1-fy)+(G[(j+1)*n+i]*(1-fx)+G[(j+1)*n+i+1]*fx)*fy}
 function wxField(){const N=CF.N,E=WX.E;let seed=4242;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
  const oct=[[6,.5],[12,.26],[24,.15],[48,.09]];const f=new Float32Array(N*N);
  for(const[g,wt]of oct){const v=new Float32Array(g*g);for(let k=0;k<g*g;k++)v[k]=rnd();
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i/N*g,y=j/N*g,x0=Math.floor(x),y0=Math.floor(y),fx=x-x0,fy=y-y0,sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy);
    const a=v[(y0%g)*g+x0%g],b=v[(y0%g)*g+(x0+1)%g],c=v[((y0+1)%g)*g+x0%g],d=v[((y0+1)%g)*g+(x0+1)%g];
    f[j*N+i]+=wt*((a*(1-sx)+b*sx)*(1-sy)+(c*(1-sx)+d*sx)*sy)}}
+ if(OWM.ok&&OWM.g){for(let j=0;j<N;j++)for(let i=0;i<N;i++){const u=i/N,v=j/N,w=Math.pow(Math.sin(Math.PI*u)*Math.sin(Math.PI*v),.35);f[j*N+i]+=.9*w*(owmAt(u,v)-OWM.mean)}}
  const srt=Array.from(f).sort((a,b)=>a-b);const cov=Math.min(.98,Math.max(0,E.cover));const th=srt[Math.min(N*N-1,Math.floor((1-cov)*N*N))]||1;
  const soft=.07;for(let k=0;k<N*N;k++){const t=Math.max(0,Math.min(1,(f[k]-th+soft*.3)/soft));f[k]=cov<.02?0:t*t*(3-2*t)}
  CF.f=f;CF.ver++}
 function cfAt(u,v){const N=CF.N,f=CF.f;if(!f)return 0;u=((u%1)+1)%1;v=((v%1)+1)%1;const x=u*N,y=v*N,i0=Math.floor(x)%N,j0=Math.floor(y)%N,i1=(i0+1)%N,j1=(j0+1)%N,fx=x-Math.floor(x),fy=y-Math.floor(y);
  return (f[j0*N+i0]*(1-fx)+f[j0*N+i1]*fx)*(1-fy)+(f[j1*N+i0]*(1-fx)+f[j1*N+i1]*fx)*fy}
 function wxClouds(){wxField();let seed=777;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const E=WX.E,W=CF.W;const cl=[];
- const low=E.thunder?210:E.rain>0?250:320,G=17;
- for(let gj=0;gj<G;gj++)for(let gi=0;gi<G;gi++){const u=(gi+.5)/G,v=(gj+.5)/G,d=cfAt(u,v);if(d<.3||rnd()>d*.95)continue;
-  const cx=(u-.5)*W+(rnd()-.5)*120,cy=(.5-v)*W+(rnd()-.5)*120,z=low+rnd()*110,k=2+Math.round(d*3);
-  for(let q=0;q<k;q++)cl.push({x:cx+(rnd()-.5)*220,y:cy+(rnd()-.5)*170,z:z+(rnd()-.5)*40,s:(150+rnd()*170)*(.8+.5*d),a:.5+rnd()*.4,sh:rnd()})}
+ const low=E.thunder?210:E.rain>0?250:320,cov=Math.min(1,E.cover);
+ // 依雲量圖隨機抽樣成群，不再用固定格子：雲團大小、長短、疏密都不同，並順著風向拉長
+ const a=((E.wdir||45)+180)*Math.PI/180,ux=Math.sin(a),uy=Math.cos(a);
+ const nC=Math.round(10+64*cov),cs=[];let tries=0;
+ while(cs.length<nC&&tries<5000){tries++;const u=rnd(),v=rnd(),d=cfAt(u,v);if(d<.22||rnd()>d)continue;
+  const cx=(u-.5)*W,cy=(.5-v)*W,gap=160+rnd()*300;
+  if(cs.some(c=>Math.hypot(c[0]-cx,c[1]-cy)<gap))continue;cs.push([cx,cy]);
+  const big=rnd()<.22+.25*cov,len=(big?560:240)*(.55+rnd()*.9),wid=len*(.3+rnd()*.35),z=low+rnd()*150,k=big?5+Math.floor(rnd()*6):1+Math.floor(rnd()*4);
+  for(let q=0;q<k;q++){const t=(rnd()-.5)*(q?1:.3),o=(rnd()-.5)*(q?1:.3),x=cx+ux*t*len-uy*o*wid,y=cy+uy*t*len+ux*o*wid;
+   cl.push({x,y,z:z+(rnd()-.5)*50,s:((big?190:120)+rnd()*190)*(q?1:1.25)*(.75+.5*d),a:.38+rnd()*.45,sh:rnd()})}}
  WX.clouds=cl}
 function cloudShadowTex(str,dk){const key=CF.ver+'|'+str.toFixed(2)+'|'+dk;if(CF.cv&&CF.cvKey===key)return CF.cv;CF.cvKey=key;
  const N=CF.N,c=CF.cv||document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),im=g.createImageData(N,N),p=im.data,col=dk?[0,0,6]:[18,26,44];
@@ -621,8 +647,8 @@ function weatherLayers(t){if(SKY.keyI!=null&&SKY.n<.5)KEY.intensity=SKY.keyI;if(
   const sun=SKY.sun||{az:180,alt:45,up:1};const str=(SKY.n>.5||NEU)?0:sun.up*(.30+.35*Math.min(1,E.rain*1.5))*(E.cover>.9?.55:1);
   if(str>.01&&CF.f){const tex=cloudShadowTex(str,dk);const r=Math.PI/180,L=Math.min(1500,320/Math.tan(Math.max(8,sun.alt)*r));
    const sdx=-Math.sin(sun.az*r)*L,sdy=-Math.cos(sun.az*r)*L;const ox=((vx*t)%W+W)%W+sdx,oy=((vy*t)%W+W)%W+sdy;
-   for(const tx of[ox-W,ox])for(const ty of[oy-W,oy]){const x0=tx-W/2,x1=tx+W/2,y0=ty-W/2,y1=ty+W/2;
-    out.push(new deck.BitmapLayer({id:'wxcshadow'+Math.round(tx<ox?0:1)+Math.round(ty<oy?0:1),image:tex,bounds:[[WXC.lon+x0/K,WXC.lat+y0/KY2,.35],[WXC.lon+x0/K,WXC.lat+y1/KY2,.35],[WXC.lon+x1/K,WXC.lat+y1/KY2,.35],[WXC.lon+x1/K,WXC.lat+y0/KY2,.35]],parameters:{depthMask:false},updateTriggers:{image:CF.tv}}))}
+   for(const[ix,tx]of[[0,ox-2*W],[1,ox-W],[2,ox],[3,ox+W]])for(const[iy,ty]of[[0,oy-2*W],[1,oy-W],[2,oy],[3,oy+W]]){const x0=tx-W/2,x1=tx+W/2,y0=ty-W/2,y1=ty+W/2;
+    out.push(new deck.BitmapLayer({id:'wxcshadow'+ix+iy,image:tex,bounds:[[WXC.lon+x0/K,WXC.lat+y0/KY2,.35],[WXC.lon+x0/K,WXC.lat+y1/KY2,.35],[WXC.lon+x1/K,WXC.lat+y1/KY2,.35],[WXC.lon+x1/K,WXC.lat+y0/KY2,.35]],parameters:{depthMask:false},updateTriggers:{image:CF.tv}}))}
    // 陰晴交替：畫面中央被雲影覆蓋時，陽光一起減弱
    let cv=null;try{const vp=deckgl.getViewports()[0];cv=[vp.longitude,vp.latitude]}catch(e){}
    if(cv&&SKY.keyI!=null){const px=(cv[0]-WXC.lon)*K,py=(cv[1]-WXC.lat)*KY2;const u=(px-vx*t-sdx)/W+.5,v=.5-(py-vy*t-sdy)/W;const d=cfAt(u,v);
@@ -751,6 +777,11 @@ function chipSync(){const b=$('wxbtn');if(!b)return;const code=(WX.mode==='live'
 setInterval(chipSync,30000);
 $('wxm').value=WX.mode;$('wxm').addEventListener('change',e=>{WX.mode=e.target.value;wxApply()});
 wxFetch();setInterval(()=>{if(WX.mode==='live')wxFetch()},15*60*1000);
+// 雲量圖：只在日出到日落之間，每個整點抓一次（夜間沿用最後一次的分布）
+function owmTick(){const now=new Date();let up=true;try{up=AST.sun(now,SKY.LAT,SKY.LNG).alt>-.83}catch(e){}
+ if(!up)return;const hk=now.toDateString()+' '+now.getHours();if(OWM.hk===hk||Date.now()<(OWM.retry||0))return;
+ owmFetch().then(()=>{if(OWM.ok)OWM.hk=hk;else OWM.retry=Date.now()+10*60e3})}
+owmTick();setInterval(owmTick,5*60*1000);
 
 let t0=performance.now();
 
