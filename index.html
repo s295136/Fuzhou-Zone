@@ -188,7 +188,7 @@ button,input,select{font:inherit;color:inherit}
  </div>
  <button id="wxbtn" aria-expanded="false" aria-controls="wxp">天氣・時間 ▾</button>
  <div id="info" hidden></div>
- <div id="hint"><span class="h" id="hintt">拖曳平移・右鍵或 Ctrl＋拖曳旋轉・點街廓看細節<br></span>底圖 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors<span id="owmcr" hidden>・雲量 © <a href="https://openweathermap.org/" target="_blank" rel="noopener">OpenWeather</a></span></div>
+ <div id="hint"><span class="h" id="hintt">拖曳平移・右鍵或 Ctrl＋拖曳旋轉・點街廓看細節<br></span>底圖 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors<span id="owmcr" hidden>・雲圖 © <a href="https://opendata.cwa.gov.tw/" target="_blank" rel="noopener">中央氣象署</a></span></div>
 </section>
 
 <style>
@@ -563,44 +563,65 @@ const WX={mode:'live',live:null,err:'',E:{cover:0,rain:0,thunder:false,fog:0,dar
 const WXP={clear:{code:0,cloud:6,precip:0},few:{code:2,cloud:55,precip:0},overcast:{code:3,cloud:96,precip:0},rain:{code:63,cloud:96,precip:3},heavy:{code:65,cloud:100,precip:14},storm:{code:95,cloud:100,precip:9},fog:{code:45,cloud:70,precip:0,vis:500}};
 function wxName(c){if(c===0)return'晴';if(c===1)return'大致晴朗';if(c===2)return'局部多雲';if(c===3)return'陰';if(c===45||c===48)return'霧';if(c>=51&&c<=57)return'毛毛雨';if(c===61||c===80)return'小雨';if(c===63||c===81)return'中雨';if(c===65||c===82)return'大雨';if(c===66||c===67)return'凍雨';if(c>=71&&c<=77)return'雪';if(c>=95)return'雷雨';return'—'}
 function wxDir(d){return['北','東北','東','東南','南','西南','西','西北'][Math.round(((d%360)+360)%360/45)%8]+'風'}
-async function wxFetch(){try{const u='https://api.open-meteo.com/v1/forecast?latitude=25.003&longitude=121.452&current=temperature_2m,relative_humidity_2m,weather_code,cloud_cover,precipitation,wind_speed_10m,wind_direction_10m,visibility,is_day&timezone=Asia%2FTaipei';
- const r=await fetch(u);if(!r.ok)throw 0;const c=(await r.json()).current;WX.live={code:c.weather_code,cloud:c.cloud_cover,precip:c.precipitation,wspd:c.wind_speed_10m,wdir:c.wind_direction_10m,vis:c.visibility,temp:c.temperature_2m,rh:c.relative_humidity_2m,isDay:c.is_day,time:c.time};WX.err=''}catch(e){WX.err='無法取得即時天氣（此環境可能限制連線），可改用手動選擇'}wxApply()}
+async function wxFetch(){await cwaStation();try{const u='https://api.open-meteo.com/v1/forecast?latitude=25.003&longitude=121.452&current=temperature_2m,relative_humidity_2m,weather_code,cloud_cover,precipitation,wind_speed_10m,wind_direction_10m,visibility,is_day&timezone=Asia%2FTaipei';
+ const r=await fetch(u);if(!r.ok)throw 0;const c=(await r.json()).current;WX.live={code:c.weather_code,cloud:c.cloud_cover,precip:c.precipitation,wspd:c.wind_speed_10m,wdir:c.wind_direction_10m,vis:c.visibility,temp:c.temperature_2m,rh:c.relative_humidity_2m,isDay:c.is_day,time:c.time};WX.err=''}catch(e){WX.err='無法取得即時天氣（此環境可能限制連線），可改用手動選擇'}
+ const C=WX.cwa;if(C){const L=WX.live=WX.live||{code:0,cloud:50,precip:0,vis:20000,isDay:1};if(C.temp!=null)L.temp=C.temp;if(C.rh!=null)L.rh=C.rh;if(C.wspd!=null)L.wspd=C.wspd;if(C.wdir!=null)L.wdir=C.wdir;const cc=cwaCode(C.wx);if(cc!=null)L.code=cc;L.cwa=1;if(C.time)L.time=C.time;WX.err=''}
+ wxApply()}
 function wxApply(){const L=WX.live,m=WX.mode;let b;
  if(m==='live')b=L||{code:0,cloud:6,precip:0};else b={...WXP[m]};
  const wspd=L?L.wspd:12,wdir=L?L.wdir:45,code=b.code;
  const rainy=(code>=51&&code<=67)||(code>=80&&code<=82)||code>=95;
- const rain=rainy?Math.max(.15,Math.min(1,(b.precip||0)/10)):0,thunder=code>=95;
+ const RD=m==='live'&&WX.radar&&Date.now()-WX.radar.t<30*60e3?WX.radar:null;
+ const rain=RD?(RD.dbz>=15?Math.max(.15,Math.min(1,(RD.dbz-12)/40)):0):rainy?Math.max(.15,Math.min(1,(b.precip||0)/10)):0,thunder=code>=95;
  const vis=b.vis!=null?b.vis:(L&&m==='live'?L.vis:20000);
  const fog=(code===45||code===48)?.75:(vis<4000?Math.min(.6,(1-vis/4000)*.6):0)+(rain>.6?.15:0);
  const cover=Math.min(1,(b.cloud||0)/100);
  const dark=thunder?.85:rain>0?.45+rain*.35:cover>.85?.25:0;
  WX.E={cover,rain,thunder,fog,dark,wspd,wdir};
  if(Math.abs(cover-WX.cov)>.04||WX.darkK!==Math.round(dark*10)){wxClouds();WX.cov=cover;WX.darkK=Math.round(dark*10)}
- const t=$('wxt');if(t){const src=m==='live'?(L?'即時 · '+(L.time||'').slice(11,16)+' 更新':(WX.err||'讀取中…')):'手動模擬';
+ const t=$('wxt');if(t){const src=m==='live'?(L?(L.cwa?'氣象署板橋站 · ':'即時 · ')+(L.time||'').slice(11,16)+' 更新'+(RD?(RD.dbz>=15?' · 雷達：浮洲上空有雨':' · 雷達：浮洲上空無雨'):''):(WX.err||'讀取中…')):'手動模擬';
   const temp=L?`<span class="big">${Math.round(L.temp)}°C</span> `:'';
-  t.innerHTML=`${temp}${wxName(code)}<br>雲量 ${Math.round(cover*100)}%`+(L?` · 濕度 ${L.rh}%<br>${wxDir(wdir)} ${Math.round(wspd)} km/h`:'')+(rain?` · 降雨 ${(b.precip||0).toFixed(1)} mm`:'')+`<br><small>${src}</small>`}
+  t.innerHTML=`${temp}${wxName(code)}<br>雲量 ${Math.round(cover*100)}%`+(L?` · 濕度 ${L.rh}%<br>${wxDir(wdir)} ${Math.round(wspd)} km/h`:'')+(rain&&!RD?` · 降雨 ${(b.precip||0).toFixed(1)} mm`:'')+`<br><small>${src}</small>`}
  wxOverlay();chipSync();
  chipSync();if(D)draw()}
 function wxOverlay(){const {fog,dark}=WX.E; const fd=$('wxfog');if(fd)fd.style.background=WXON()&&fog>0?`linear-gradient(to bottom,rgba(214,220,226,${(.9*fog).toFixed(2)}) 0%,rgba(214,220,226,${(.55*fog).toFixed(2)}) 40%,rgba(214,220,226,${(.18*fog).toFixed(2)}) 80%,rgba(214,220,226,0) 100%)`:'none'; const dd=$('wxdim');if(dd)dd.style.background=WXON()&&dark>0?`rgba(18,26,38,${(dark*.28).toFixed(2)})`:'none';}
 // 雲量分布圖（可無縫拼接的雜訊）：雲朵位置與地面雲影都由這張圖決定
 const CF={N:192,W:7000,f:null,ver:0,cv:null,cvKey:''};
 
-// ── OpenWeatherMap 雲量圖（Weather Maps 1.0，免費方案）：決定雲在哪一側多、哪一側少 ──
-const OWMK='9f48bc1598725ea41a8bc418d86bbe46';
-const OWM={g:null,n:48,mean:0,ok:false,t:0,err:''};
+// ── 中央氣象署開放資料：衛星雲圖（雲的分布）、雷達回波（哪裡在下雨）、板橋測站（實測氣溫風向）──
+const CWAK='CWA-FCC27B28-5701-41EE-BF96-890D38684D5D';
+const CWAS3='https://cwaopendata.s3.ap-northeast-1.amazonaws.com/Observation/';
+const OWM={g:null,n:48,mean:0,ok:false,t:0,err:''};   // 雲量分布（來源：氣象署高解析台灣可見光衛星雲圖）
+const cwaImg=u=>new Promise((ok,no)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>ok(im);im.onerror=()=>no(new Error('img'));im.src=u});
 async function owmFetch(){try{
- const z=10,TS=256,S=TS*2**z,O=[121.452,25.006],kx=111320*Math.cos(25*Math.PI/180),ky=110574,H=CF.W/2;
- const px=lon=>(lon+180)/360*S,py=lat=>{const p=lat*Math.PI/180;return(1-Math.log(Math.tan(p)+1/Math.cos(p))/Math.PI)/2*S};
- const x0=px(O[0]-H/kx),x1=px(O[0]+H/kx),y0=py(O[1]+H/ky),y1=py(O[1]-H/ky);
- const tx0=Math.floor(x0/TS),tx1=Math.floor(x1/TS),ty0=Math.floor(y0/TS),ty1=Math.floor(y1/TS);
- const cv=document.createElement('canvas');cv.width=(tx1-tx0+1)*TS;cv.height=(ty1-ty0+1)*TS;const g=cv.getContext('2d');
- const load=(x,y)=>new Promise((ok,no)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{g.drawImage(im,(x-tx0)*TS,(y-ty0)*TS);ok()};im.onerror=()=>no(new Error('tile'));im.src=`https://tile.openweathermap.org/map/clouds_new/${z}/${x}/${y}.png?appid=${OWMK}`});
- const jobs=[];for(let x=tx0;x<=tx1;x++)for(let y=ty0;y<=ty1;y++)jobs.push(load(x,y));await Promise.all(jobs);
- const d=g.getImageData(0,0,cv.width,cv.height).data,n=OWM.n,G=new Float32Array(n*n);let sum=0;
- for(let j=0;j<n;j++)for(let i=0;i<n;i++){const X=Math.min(cv.width-1,Math.max(0,Math.round(x0+(x1-x0)*(i+.5)/n-tx0*TS))),Y=Math.min(cv.height-1,Math.max(0,Math.round(y0+(y1-y0)*(j+.5)/n-ty0*TS)));const a=d[(Y*cv.width+X)*4+3]/255;G[j*n+i]=a;sum+=a}
+ const im=await cwaImg(CWAS3+'O-C0042-008.jpg?t='+Math.floor(Date.now()/36e5));
+ const B=[115.976888855,126.02300114,19.100625745,28.29937425],w=im.width,h=im.height;
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(0,0,w,h).data;
+ const O=[121.452,25.006],kx=111320*Math.cos(25*Math.PI/180),ky=110574,W=CF.W;
+ const lum=(x,y)=>{x=Math.max(0,Math.min(w-1,x));y=Math.max(0,Math.min(h-1,y));const k=(y*w+x)*4;return .3*d[k]+.59*d[k+1]+.11*d[k+2]};
+ const val=(lon,lat)=>{const X=(lon-B[0])/(B[1]-B[0])*w,Y=(B[3]-lat)/(B[3]-B[2])*h,x=Math.floor(X),y=Math.floor(Y);let s=0,n=0;
+  for(let r=0;r<=3&&!n;r++)for(let j=-r;j<=r+1;j++)for(let i=-r;i<=r+1;i++){const v=lum(x+i,y+j);if(v<248){const wt=1/(1+Math.hypot(x+i-X,y+j-Y));s+=v*wt;n+=wt}}  // 白線＝海岸線、經緯線，略過
+  return n?s/n:0};
+ const base=90;   // 可見光：海面、地表多在 90 以下，雲在 90 以上（全區陰天時整片都算雲，交給雲量比例決定）
+ const n=OWM.n,G=new Float32Array(n*n);let sum=0;
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const lon=O[0]+((i+.5)/n-.5)*W/kx,lat=O[1]+(.5-(j+.5)/n)*W/ky;const c=Math.max(0,Math.min(1,(val(lon,lat)-base)/80));G[j*n+i]=c;sum+=c}
  OWM.g=G;OWM.mean=sum/(n*n);OWM.ok=true;OWM.err='';OWM.t=Date.now();
  const cr=document.getElementById('owmcr');if(cr)cr.hidden=false;WX.cov=-1;wxApply()
-}catch(e){OWM.ok=false;OWM.err='OpenWeatherMap 雲量圖暫時無法取得，改用模擬分布'}}
+}catch(e){OWM.ok=false;OWM.err='氣象署衛星雲圖暫時無法取得，改用模擬分布'}}
+// 板橋自動氣象站（C0AJ80）實測值
+async function cwaStation(){try{const j=await (await fetch(`https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-A0001-001?Authorization=${CWAK}&StationId=C0AJ80`)).json();
+ const s=j.records.Station[0],e=s.WeatherElement,num=v=>{const x=parseFloat(v);return isFinite(x)&&x>-90?x:null};
+ WX.cwa={temp:num(e.AirTemperature),rh:num(e.RelativeHumidity),wspd:num(e.WindSpeed)!=null?num(e.WindSpeed)*3.6:null,wdir:num(e.WindDirection),wx:e.Weather&&!/^-99/.test(e.Weather)?e.Weather:'',time:s.ObsTime&&s.ObsTime.DateTime||''}
+}catch(e){WX.cwa=null}}
+function cwaCode(t){if(!t)return null;if(/雷/.test(t))return 95;if(/大雨|豪雨/.test(t))return 65;if(/雨/.test(t))return 61;if(/霧/.test(t))return 45;if(/陰/.test(t))return 3;if(/多雲/.test(t))return 2;if(/晴/.test(t))return 0;return null}
+// 雷達整合回波（透明底圖，3600×3600，118–124°E、20.5–26.5°N）：浮洲上空是否在下雨、雨多大
+async function cwaRadar(){try{const im=await cwaImg(CWAS3+'O-A0058-006.png?t='+Math.floor(Date.now()/6e5));
+ const w=im.width,h=im.height,X=Math.round((121.452-118)/6*w),Y=Math.round((26.5-25.006)/6*h),R=6;
+ const cv=document.createElement('canvas');cv.width=2*R+1;cv.height=2*R+1;const g=cv.getContext('2d');g.drawImage(im,X-R,Y-R,2*R+1,2*R+1,0,0,2*R+1,2*R+1);const d=g.getImageData(0,0,2*R+1,2*R+1).data;
+ let best=0,cnt=0;for(let k=0;k<d.length;k+=4){if(d[k+3]<40)continue;cnt++;const r=d[k]/255,gg=d[k+1]/255,b=d[k+2]/255,mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);let hue=0;
+  if(mx>mn){hue=mx===r?((gg-b)/(mx-mn))%6:mx===gg?(b-r)/(mx-mn)+2:(r-gg)/(mx-mn)+4;hue=(hue*60+360)%360}
+  const dbz=hue>=180&&hue<260?12:hue>=80&&hue<180?25:hue>=45&&hue<80?37:hue>=15&&hue<45?45:hue<15||hue>=330?52:60;best=Math.max(best,dbz)}
+ WX.radar={dbz:cnt>=4?best:0,t:Date.now()};wxApply()}catch(e){}}
 function owmAt(u,v){const n=OWM.n,G=OWM.g;const x=Math.min(n-1.001,Math.max(0,u*n-.5)),y=Math.min(n-1.001,Math.max(0,v*n-.5)),i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j;
  return (G[j*n+i]*(1-fx)+G[j*n+i+1]*fx)*(1-fy)+(G[(j+1)*n+i]*(1-fx)+G[(j+1)*n+i+1]*fx)*fy}
 function wxField(){const N=CF.N,E=WX.E;let seed=4242;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -782,6 +803,10 @@ function owmTick(){const now=new Date();let up=true;try{up=AST.sun(now,SKY.LAT,S
  if(!up)return;const hk=now.toDateString()+' '+now.getHours();if(OWM.hk===hk||Date.now()<(OWM.retry||0))return;
  owmFetch().then(()=>{if(OWM.ok)OWM.hk=hk;else OWM.retry=Date.now()+10*60e3})}
 owmTick();setInterval(owmTick,5*60*1000);
+// 雷達：即時模式且可能下雨時，每 10 分鐘抓一次
+function radarTick(){if(WX.mode!=='live')return;const L=WX.live,c=L?L.code:0;const wet=(c>=51&&c<=67)||(c>=80&&c<=82)||c>=95||(WX.radar&&WX.radar.dbz>=15)||(L&&L.precip>0);
+ if(!wet){if(WX.radar){WX.radar=null;wxApply()}return}const k=Math.floor(Date.now()/6e5);if(WX.rk===k)return;WX.rk=k;cwaRadar()}
+setTimeout(radarTick,6000);setInterval(radarTick,2*60*1000);
 
 let t0=performance.now();
 
