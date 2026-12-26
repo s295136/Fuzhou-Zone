@@ -534,11 +534,17 @@ function carPrep(){if(CARS||!D.t65)return CARS;const M=TFP[TF.mode];const K=Math
  const COLS=[[208,40,40],[24,24,26],[196,200,206],[112,118,126],[36,82,168],[236,190,30]];
  const lanes=[];for(const ch of [...D.t65,...(D.fzb||[])]){const p=ch.p,c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+Math.hypot((p[i][0]-p[i-1][0])*K,(p[i][1]-p[i-1][1])*KY2));const L=c[c.length-1];
   for(const off of(ch.lo||[-3.6,0,3.6])){const v=(M.vs[0]+rnd()*M.vs[1])*(ch.vf||1),cars=[];let s=rnd()*30;while(s<L){const col=rnd()<.6?[246,247,248]:COLS[Math.floor(rnd()*COLS.length)];const len=4.3+rnd()*.6;cars.push({s0:s,col,len});s+=TF.mode==='jam'?len+M.gap[0]-2+rnd()*M.gap[1]:M.gap[0]+rnd()*rnd()*M.gap[1]}
-   lanes.push({p,c,L,off,v,cars,ph:rnd()*6.28,jam:TF.mode==='jam'})}}
+   lanes.push({p,c,L,off,v,cars,ph:rnd()*6.28,jam:TF.mode==='jam',g:ch.g})}}
  return CARS={lanes,K,KY2}}
 function carAt(ln,s){const c=ln.c,p=ln.p;let lo=0,hi=c.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<=s)lo=m;else hi=m}const f=(s-c[lo])/(c[hi]-c[lo]||1),a=p[lo],b=p[hi];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,b[0]-a[0],b[1]-a[1]]}
+function sigLayers(t){if(!D||!D.sig)return[];const dk=isDark(),pts=[];const CYC=60;
+ for(const g of D.sig){const u=((t/CYC+g.ph)%1+1)%1;const st=u<.45?2:u<.5?1:0;// 2 綠 1 黃 0 紅（三燈：紅、黃、綠）
+  const cols=[[255,40,30],[255,190,20],[40,220,110]];
+  g.c.forEach((c,i)=>{const on=(i===0&&st===0)||(i===1&&st===1)||(i===2&&st===2);pts.push({c:[c[0],c[1],g.z],col:on?[...cols[i],255]:[40,40,40,200],on})})}
+ return[new deck.ScatterplotLayer({id:'sigglow',data:pts.filter(d=>d.on),getPosition:d=>d.c,getRadius:.9,radiusUnits:'meters',radiusMinPixels:2,getFillColor:d=>[...d.col.slice(0,3),dk?130:70],parameters:{depthMask:false}}),
+  new deck.ScatterplotLayer({id:'siglamp',data:pts,getPosition:d=>d.c,getRadius:.2,radiusUnits:'meters',radiusMinPixels:1,getFillColor:d=>d.col})]}
 function carLayers(t){const C=carPrep();if(!C)return[];const dk=isDark();const {K,KY2}=C;const body=[],lights=[];
- for(const ln of C.lanes){for(const car of ln.cars){const s=((car.s0+ln.v*t+(ln.jam?9*Math.sin(t*.35+ln.ph-car.s0/140):0))%ln.L+ln.L)%ln.L;const q=carAt(ln,s);if(q[2]<0.5)continue;
+ for(const ln of C.lanes){for(const car of ln.cars){const s=((car.s0+ln.v*t+(ln.jam?9*Math.sin(t*.35+ln.ph-car.s0/140):0))%ln.L+ln.L)%ln.L;const q=carAt(ln,s);if(q[2]<0.5&&!ln.g)continue;
    let dx=q[3]*K,dy=q[4]*KY2;const l=Math.hypot(dx,dy)||1;const ux=dx/l,uy=dy/l,nx=uy,ny=-ux;
    const cx=q[0]+nx*ln.off/K,cy=q[1]+ny*ln.off/KY2;const P=(u,w)=>[cx+(ux*u+nx*w)/K,cy+(uy*u+ny*w)/KY2];const hl=car.len/2;
    body.push({p:[P(-hl,-.9),P(hl,-.9),P(hl,.9),P(-hl,.9)],z:q[2]+.28,h:.82,c:car.col});
@@ -752,9 +758,9 @@ function draw(){
  wxOverlay();
  const wxOn=WXON()&&(WX.E.cover>.02||WX.E.thunder);
  const on=(S.anim||wxOn)&&D;
- const TL=t=>[...(S.anim?[...(S.lrt?trainLayers(t):[]),...blueTrains(t),...carLayers(t),...riverGlints(t)]:carLayers(0)),...weatherLayers(t)];
- if(!on){deckgl.setProps({layers:D?[...BASE,...carLayers(0)]:BASE});return}
- if(still.matches){deckgl.setProps({layers:[...BASE,...(S.lrt?trainLayers(LEGS[1].t0-1):[]),...blueTrains(30),...carLayers(0),...weatherLayers(0)]});return}
+ const TL=t=>[...(S.anim?[...(S.lrt?trainLayers(t):[]),...blueTrains(t),...carLayers(t),...sigLayers(t),...riverGlints(t)]:[...carLayers(0),...sigLayers(0)]),...weatherLayers(t)];
+ if(!on){deckgl.setProps({layers:D?[...BASE,...carLayers(0),...sigLayers(0)]:BASE});return}
+ if(still.matches){deckgl.setProps({layers:[...BASE,...(S.lrt?trainLayers(LEGS[1].t0-1):[]),...blueTrains(30),...carLayers(0),...sigLayers(0),...weatherLayers(0)]});return}
  const tick=now=>{deckgl.setProps({layers:[...BASE,...TL((now-t0)/1000)]});raf=requestAnimationFrame(tick)};
  raf=requestAnimationFrame(tick)}
 still.addEventListener('change',draw);
