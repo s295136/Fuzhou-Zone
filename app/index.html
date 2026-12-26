@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+<script>window.APP=1;window.APP_DATA='../';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
@@ -866,8 +867,24 @@ deckgl=new deck.Deck({parent:$('map'),
   help.hidden=false});
  $('appok').addEventListener('click',()=>help.hidden=true);help.addEventListener('click',e=>{if(e.target===help)help.hidden=true});
 })();
+
+// ── App 版精簡：只留法規推算量體、匯升宝蒔、力行段408地號公辦都更 ──
+function appTrim(D){
+ D.projects=(D.projects||[]).filter(p=>p.name==='匯升宝蒔'||p.name==='力行段408地號公辦都更');
+ D.depot=[];D.glows=[];D.xbz=[];D.xbzIn=[];D.t65=[];D.fzb=[];D.sig=[];D.trench=[];D.traTrk=[];
+ if(D.rivers){D.rivers.dk=[];D.rivers.sp=[]}
+}
+if(window.APP){
+ const set=(id,v)=>{const e=$(id);if(e)e.checked=v};
+ [['sim',1],['prj',1],['zg',1],['ter',0],['wx',0],['xbz',0],['bo',0],['bi',0],['lrt',0],['anim',0],['shd',0]].forEach(([i,v])=>set(i,!!v));
+ ['zg','ter','wx','xbz','bo','bi','lrt','anim'].forEach(i=>{const l=$(i)?.closest('label');if(l)l.style.display='none'});
+ const pl=$('prj')?.closest('label');if(pl)pl.lastChild.textContent='建案（匯升宝蒔、力行段408地號公辦都更）';
+ const n=$('neu');if(n&&!n.checked){n.checked=true;n.dispatchEvent(new Event('change'))}
+ for(const i of['wxp','wxbtn']){const e=$(i);if(e)e.style.setProperty('display','none','important')}
+}
+const DATA=window.APP_DATA||'';
 async function get(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
-Promise.all([get('../fuzhou.json'),get('../osm.json')]).then(([d,o])=>{D=d;OSM=o;$('load').remove();legend();update()}).catch(e=>{$('load').textContent='圖資載入失敗：'+e.message});
+Promise.all([get(DATA+'fuzhou.json'),get(DATA+'osm.json')]).then(([d,o])=>{D=d;if(window.APP)appTrim(D);OSM=o;$('load').remove();legend();update()}).catch(e=>{$('load').textContent='圖資載入失敗：'+e.message});
 }
 </script>
 
