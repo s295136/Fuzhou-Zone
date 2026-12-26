@@ -213,6 +213,14 @@ button,input,select{font:inherit;color:inherit}
 #basis ol{margin:0;padding-inline-start:1.3em;max-width:80ch}
 #basis li{margin:0 0 10px}
 #basis .src{font-size:14px;color:var(--mute)}
+
+/* ── 懸浮半透明面板（毛玻璃＋微光邊框）── */
+:root{--glass:light-dark(rgba(255,253,248,.62),rgba(22,28,36,.58));--glow:light-dark(rgba(120,170,255,.55),rgba(110,180,255,.55));--glowS:light-dark(rgba(120,170,255,.28),rgba(90,170,255,.32))}
+#side,#wxp,#hint,#nav button{background:var(--glass)!important;-webkit-backdrop-filter:blur(14px) saturate(1.35);backdrop-filter:blur(14px) saturate(1.35);
+ border:1px solid var(--glow)!important;box-shadow:0 0 0 1px rgba(255,255,255,.06) inset,0 0 14px var(--glowS),0 10px 32px rgba(0,0,0,.28)!important}
+#side,#wxp{transition:box-shadow .3s ease}
+#side:hover,#wxp:hover{box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 0 22px var(--glow),0 12px 36px rgba(0,0,0,.32)!important}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#side,#wxp,#hint,#nav button{background:var(--panel)!important}}
 </style>
 <section class="wrap" id="basis">
  <h2>計算依據與限制</h2>
@@ -395,7 +403,7 @@ function render(){
   new deck.PathLayer({id:'oroad',data:OSM.h.filter(d=>!d.inr&&!d.bd&&!(d.br&&String(d.t).startsWith('trunk'))),getPath:d=>d.g,getWidth:d=>d.w,widthUnits:'meters',widthMinPixels:1,capRounded:true,jointRounded:true,
    getColor:d=>dk?(d.w>=11?[78,86,98]:[52,59,68]):(d.w>=11?[255,236,190]:[255,255,255]),updateTriggers:{getColor:dk}}),
   new deck.PathLayer({id:'orail',data:OSM.r,getPath:d=>d.g,getWidth:3,widthUnits:'meters',widthMinPixels:1.5,getColor:dk?[140,146,156]:[120,120,128]}),
-  new deck.SolidPolygonLayer({id:'obld',data:OSM.b.filter(d=>d.i?(S.bi||ALWAYS_Z.has(d.z)):S.bo),extruded:true,pickable:true,getPolygon:d=>d.p,getElevation:d=>d.h,
+  new deck.SolidPolygonLayer({id:'obld',data:OSM.b.filter(d=>!d.golf&&(d.i?(S.bi||ALWAYS_Z.has(d.z)):S.bo)),extruded:true,pickable:true,getPolygon:d=>d.p,getElevation:d=>d.h,
    getFillColor:d=>d.lm?(dk?[176,140,82,245]:[226,190,120,250]):(d.i||d.sl)?exCol(d,dk):(dk?[92,100,112,235]:[214,210,202,245]),material:{ambient:.5,diffuse:.55,shininess:8},shadowEnabled:false,updateTriggers:{getFillColor:dk}}),
   new deck.SolidPolygonLayer({id:'depot',data:(D.depot||[]).filter(d=>S.bi||!d.g||['viad','pond','tra','hsr','trench','hd','mrt','fzb','hs','ntua','rj','cc','jh','es','res','yz'].includes(d.g)),extruded:true,pickable:true,getPolygon:d=>d.hl?[d.p,...d.hl].map(r=>r.map(q=>[q[0],q[1],d.z])):d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,getFillColor:d=>dk?[d.c[0]*.45,d.c[1]*.48,d.c[2]*.55,245]:[...d.c,252],material:{ambient:.52,diffuse:.55,shininess:14},updateTriggers:{getFillColor:dk}}),
   new deck.TextLayer({id:'lmk',data:(D.lmk||[]).filter(d=>d.mrt||S.bo),getPosition:d=>[...d.c,d.z],getText:d=>d.t,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:d=>d.mrt?15:12,getColor:d=>d.mrt?[40,96,176,255]:ink,outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},billboard:true,updateTriggers:{getColor:dk,outlineColor:dk}}),
@@ -824,7 +832,7 @@ function golfLayers(){if(!S.bi)return[];const G=golfPrep();if(!G)return[];const 
  const L=[new deck.SolidPolygonLayer({id:'golfb',data:g.boxes,coordinateSystem:cs,coordinateOrigin:O,extruded:true,pickable:true,getPolygon:d=>d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,
    getFillColor:d=>dk?[d.c[0]*.45,d.c[1]*.48,d.c[2]*.55,250]:[...d.c,255],material:{ambient:.52,diffuse:.55,shininess:10},updateTriggers:{getFillColor:dk}}),
   new deck.PathLayer({id:'golfl',data:g.lines,coordinateSystem:cs,coordinateOrigin:O,getPath:d=>d.p,getWidth:d=>d.w,widthUnits:'meters',widthMinPixels:d=>d.k?.6:1,
-   getColor:d=>d.k?(dk?[150,156,162,200]:[70,74,78,200]):(dk?[130,136,142,255]:[146,150,152,255]),capRounded:false,jointRounded:false,updateTriggers:{getColor:dk}}),
+   getColor:d=>d.k===2?[236,236,230,230]:d.k?(dk?[150,156,162,200]:[70,74,78,200]):(dk?[130,136,142,255]:[146,150,152,255]),capRounded:false,jointRounded:false,updateTriggers:{getColor:dk}}),
   new deck.SimpleMeshLayer({id:'golffence',data:[0],mesh:G.fence,coordinateSystem:cs,coordinateOrigin:O,getPosition:[0,0,0],getColor:dk?[20,70,50,150]:[34,122,84,170],material:{ambient:.9,diffuse:.1},parameters:tp,updateTriggers:{getColor:dk}}),
   new deck.SimpleMeshLayer({id:'golfnet',data:[0],mesh:G.net,texture:G.tex,coordinateSystem:cs,coordinateOrigin:O,getPosition:[0,0,0],getColor:[255,255,255],opacity:dk?.45:.6,material:{ambient:.95,diffuse:.1},parameters:tp}),
   new deck.TextLayer({id:'golflab',data:[0],coordinateSystem:cs,coordinateOrigin:O,getPosition:[g.label[0],g.label[1],52],getText:()=>'遠東高爾夫練習場',characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:13,getColor:dk?[230,234,238,255]:[40,44,48,255],outlineWidth:3,outlineColor:dk?[21,25,30,255]:[255,255,255,255],fontSettings:{sdf:true},billboard:true,updateTriggers:{getColor:dk,outlineColor:dk}})];
