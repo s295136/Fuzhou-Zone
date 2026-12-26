@@ -35,6 +35,10 @@ button,input,select{font:inherit;color:inherit}
 #updtoast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:14px;box-shadow:0 6px 24px #0004;cursor:pointer}
 #updtoast[hidden]{display:none}
 @media (display-mode:standalone){#top{padding-top:calc(10px + env(safe-area-inset-top))}#appbtn{display:none}}
+#locb.on{background:#1f6fe0;color:#fff;border-color:#1f6fe0}#locb.track{color:#1f6fe0;border-color:#1f6fe0}
+#geotoast{position:fixed;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top));z-index:41;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:9px 14px;font-size:14px;box-shadow:0 6px 24px #0004;max-width:86vw}
+#geotoast[hidden]{display:none}
+.navrow{display:flex;align-items:center;gap:10px;margin:12px 0 2px;flex-wrap:wrap}.navbtn{display:inline-block;background:#1f6fe0;color:#fff!important;text-decoration:none;font-weight:700;padding:8px 14px;border-radius:10px;font-size:14px}.navrow span{font-size:13px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -141,6 +145,7 @@ button,input,select{font:inherit;color:inherit}
  <button id="appbtn" type="button" hidden>安裝成 App</button>
 </header>
 <div id="apphelp" hidden role="dialog" aria-modal="true" aria-labelledby="apphh"><div><h3 id="apphh">加入手機主畫面</h3><div id="appsteps"></div><button type="button" id="appok">知道了</button></div></div>
+<div id="geotoast" hidden role="status"></div>
 <div id="updtoast" hidden role="status">圖資有新版，點這裡重新載入</div>
 <section id="stage">
  <div id="map"></div>
@@ -448,7 +453,7 @@ function render(){
   new deck.TextLayer({id:'rl',data:OSM.lab,getPosition:d=>d.c,getText:d=>d.n,getAngle:d=>d.a,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',getSize:11,getColor:[...ink,170],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},billboard:false,sizeUnits:'pixels',updateTriggers:{getColor:dk,outlineColor:dk}}),
   new deck.TextLayer({id:'nm',data:D.plots.filter(p=>p.n),getPosition:d=>[...d.c,30],getText:d=>d.n,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',getSize:12,getColor:[...ink,210],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},updateTriggers:{getColor:dk,outlineColor:dk}})
  ];
- BASE=L;draw()}
+ BASE=window.APP?appBase(L):L;draw()}
 
 // ── 輕軌列車：沿整條路線（北側示意段→浮洲段→往亞東示意段）來回行駛 ──
 const KX=111320*Math.cos(25*Math.PI/180),KY=110574;
@@ -584,7 +589,7 @@ const WX={mode:'live',live:null,err:'',E:{cover:0,rain:0,thunder:false,fog:0,dar
 const WXP={clear:{code:0,cloud:6,precip:0},few:{code:2,cloud:55,precip:0},overcast:{code:3,cloud:96,precip:0},rain:{code:63,cloud:96,precip:3},heavy:{code:65,cloud:100,precip:14},storm:{code:95,cloud:100,precip:9},fog:{code:45,cloud:70,precip:0,vis:500}};
 function wxName(c){if(c===0)return'晴';if(c===1)return'大致晴朗';if(c===2)return'局部多雲';if(c===3)return'陰';if(c===45||c===48)return'霧';if(c>=51&&c<=57)return'毛毛雨';if(c===61||c===80)return'小雨';if(c===63||c===81)return'中雨';if(c===65||c===82)return'大雨';if(c===66||c===67)return'凍雨';if(c>=71&&c<=77)return'雪';if(c>=95)return'雷雨';return'—'}
 function wxDir(d){return['北','東北','東','東南','南','西南','西','西北'][Math.round(((d%360)+360)%360/45)%8]+'風'}
-async function wxFetch(){try{const u='https://api.open-meteo.com/v1/forecast?latitude=25.003&longitude=121.452&current=temperature_2m,relative_humidity_2m,weather_code,cloud_cover,precipitation,wind_speed_10m,wind_direction_10m,visibility,is_day&timezone=Asia%2FTaipei';
+async function wxFetch(){if(window.APP)return;try{const u='https://api.open-meteo.com/v1/forecast?latitude=25.003&longitude=121.452&current=temperature_2m,relative_humidity_2m,weather_code,cloud_cover,precipitation,wind_speed_10m,wind_direction_10m,visibility,is_day&timezone=Asia%2FTaipei';
  const r=await fetch(u);if(!r.ok)throw 0;const c=(await r.json()).current;WX.live={code:c.weather_code,cloud:c.cloud_cover,precip:c.precipitation,wspd:c.wind_speed_10m,wdir:c.wind_direction_10m,vis:c.visibility,temp:c.temperature_2m,rh:c.relative_humidity_2m,isDay:c.is_day,time:c.time};WX.err=''}catch(e){WX.err='無法取得即時天氣（此環境可能限制連線），可改用手動選擇'}wxApply()}
 function wxApply(){const L=WX.live,m=WX.mode;let b;
  if(m==='live')b=L||{code:0,cloud:6,precip:0};else b={...WXP[m]};
@@ -779,9 +784,9 @@ function draw(){
  wxOverlay();
  const wxOn=WXON()&&(WX.E.cover>.02||WX.E.thunder);
  const on=(S.anim||wxOn)&&D;
- const TL=t=>[...(S.anim?[...(S.lrt?trainLayers(t):[]),...blueTrains(t),...carLayers(t),...sigLayers(t),...riverGlints(t)]:[...carLayers(0),...sigLayers(0)]),...weatherLayers(t)];
- if(!on){deckgl.setProps({layers:D?[...BASE,...carLayers(0),...sigLayers(0)]:BASE});return}
- if(still.matches){deckgl.setProps({layers:[...BASE,...(S.lrt?trainLayers(LEGS[1].t0-1):[]),...blueTrains(30),...carLayers(0),...sigLayers(0),...weatherLayers(0)]});return}
+ const TL=t=>[...(S.anim?[...(S.lrt?trainLayers(t):[]),...blueTrains(t),...carLayers(t),...sigLayers(t),...riverGlints(t)]:[...carLayers(0),...sigLayers(0)]),...weatherLayers(t),...geoLayers()];
+ if(!on){deckgl.setProps({layers:D?[...BASE,...carLayers(0),...sigLayers(0),...geoLayers()]:BASE});return}
+ if(still.matches){deckgl.setProps({layers:[...BASE,...(S.lrt?trainLayers(LEGS[1].t0-1):[]),...blueTrains(30),...carLayers(0),...sigLayers(0),...weatherLayers(0),...geoLayers()]});return}
  const tick=now=>{deckgl.setProps({layers:[...BASE,...TL((now-t0)/1000)]});raf=requestAnimationFrame(tick)};
  raf=requestAnimationFrame(tick)}
 still.addEventListener('change',draw);
@@ -842,7 +847,7 @@ new MutationObserver(render).observe(document.documentElement,{attributes:true,a
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);setTimeout(skyUpdate,0);
 deckgl=new deck.Deck({parent:$('map'),
  initialViewState:(IVS0={longitude:innerWidth<820?121.4475:121.4462,latitude:innerWidth<820?25.0032:25.0015,zoom:innerWidth<820?13.85:14.6,pitch:52,bearing:-18,maxPitch:75,minZoom:12,maxZoom:19}),
- controller:{touchRotate:true,inertia:300},views:new deck.MapView({repeat:false}),layerFilter:({layer,renderPass})=>renderPass!=='shadow'||(SHADOW_ON&&/^(obld|depot|vol|prj$|cars$|tcar|btcar|lrt$)/.test(layer.id)),onViewStateChange:({viewState})=>{Z=viewState.zoom;VS=viewState;navSync()},
+ controller:{touchRotate:true,inertia:300},views:new deck.MapView({repeat:false}),layerFilter:({layer,renderPass})=>renderPass!=='shadow'||(SHADOW_ON&&/^(obld|depot|vol|prj$|cars$|tcar|btcar|lrt$)/.test(layer.id)),onViewStateChange:({viewState})=>{Z=viewState.zoom;VS=viewState;navSync()},onInteractionStateChange:st=>{if(window.APP&&(st.isDragging||st.isPanning)&&GEO.follow){GEO.follow=false;geoBtn()}},
  effects:[LFX],
  getCursor:({isHovering,isDragging})=>isDragging?'grabbing':isHovering?'pointer':'grab',
  getTooltip:({object,layer})=>{if(!object)return null;const ts={fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'};if(layer.id==='prj'){const I=PRJ_INFO[object.pr.name];return{text:`${object.pr.name}\n${I.tip}`,style:ts}}if(layer.id==='depot')return{text:object.n+(object.n.includes('駐車棚')?'\n開放式棚架，約 320 × 110 m':object.n.includes('檢修工廠')?'\n雙跨鋼構廠房＋東側辦公附屬棟':''),style:ts};if(layer.id==='lrts')return{text:`泰山板橋輕軌 ${object.n}\n${object.t}`,style:ts};if(layer.id==='lrt')return{text:'泰山板橋輕軌（規劃中）\n平面段，沿 2-7 號道路與合安路（2-4 號道路）',style:ts};if(layer.id==='lrtd')return{text:'泰山板橋輕軌（規劃中）\n確切路線未公布，此段為示意',style:ts};if(layer.id==='obld')return{text:(object.n||'現況建物')+(object.l?`・${object.l} 層・約 ${Math.round(object.h)} m`+(object.src?'\n'+object.src:object.fs==='n'?'\n樓層：國土測繪中心樓層數圖層':''):`・樓層不明，以約 ${object.h} m 示意`),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}};const p=layer.id==='vol'?object.p:layer.id==='ground'?object:null;if(!p)return null;const c=CALC.get(p.id);
@@ -881,6 +886,57 @@ if(window.APP){
  const pl=$('prj')?.closest('label');if(pl)pl.lastChild.textContent='建案（匯升宝蒔、力行段408地號公辦都更）';
  const n=$('neu');if(n&&!n.checked){n.checked=true;n.dispatchEvent(new Event('change'))}
  for(const i of['wxp','wxbtn']){const e=$(i);if(e)e.style.setProperty('display','none','important')}
+}
+
+// ── App 版：OSM 底圖、定位、導航 ──
+const GEO={on:false,follow:false,pos:null,acc:0,head:null,watch:null,first:true,t:0};
+let OSMT=null;
+function appBase(L){
+ const drop=new Set(['oroad','oriver','orail','owater','ogreen','rl','rwater','rdike','terrain','obld']);
+ const dk=isDark();
+ OSMT=new deck.TileLayer({id:'osmt',data:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',minZoom:0,maxZoom:19,tileSize:256,maxRequests:8,
+  parameters:{depthTest:false,depthMask:false},
+  renderSubLayers:p=>{const b=p.tile.bbox;return new deck.BitmapLayer(p,{data:null,image:p.data,bounds:[b.west,b.south,b.east,b.north],desaturate:dk?.6:.15,tintColor:dk?[120,130,150]:[255,255,255],parameters:{depthTest:false,depthMask:false}})},
+  updateTriggers:{renderSubLayers:dk}});
+ return [OSMT,...L.filter(l=>!drop.has(l.id))]}
+function geoLayers(){if(!window.APP||!GEO.pos)return[];const [x,y]=GEO.pos,K=Math.cos(y*Math.PI/180)*111320,KY2=110574,top={depthTest:false,depthMask:false},out=[];
+ out.push(new deck.ScatterplotLayer({id:'geoacc',data:[0],getPosition:()=>[x,y,.5],getRadius:Math.max(4,GEO.acc),radiusUnits:'meters',filled:true,stroked:true,getFillColor:[31,111,224,38],getLineColor:[31,111,224,140],lineWidthMinPixels:1,parameters:top,updateTriggers:{getPosition:GEO.t,getRadius:GEO.t}}));
+ if(GEO.head!=null){const h=GEO.head*Math.PI/180,R=Math.max(18,GEO.acc*.6),sp=.5,pts=[[x,y]];for(let i=0;i<=12;i++){const a=h-sp+2*sp*i/12;pts.push([x+Math.sin(a)*R/K,y+Math.cos(a)*R/KY2])}
+  out.push(new deck.SolidPolygonLayer({id:'geohead',data:[pts],getPolygon:d=>d.map(q=>[q[0],q[1],.6]),getFillColor:[31,111,224,90],parameters:top,updateTriggers:{getPolygon:GEO.t}}))}
+ out.push(new deck.ScatterplotLayer({id:'geodot',data:[0],getPosition:()=>[x,y,1],getRadius:7,radiusUnits:'pixels',stroked:true,getFillColor:[31,111,224,255],getLineColor:[255,255,255,255],lineWidthUnits:'pixels',getLineWidth:3,parameters:top,updateTriggers:{getPosition:GEO.t}}));
+ return out}
+function geoToast(m,ms=4000){const e=$('geotoast');if(!e)return;e.textContent=m;e.hidden=false;clearTimeout(geoToast.t);geoToast.t=setTimeout(()=>e.hidden=true,ms)}
+function geoBtn(){const b=$('locb');if(!b)return;b.classList.toggle('on',GEO.on&&GEO.follow);b.classList.toggle('track',GEO.on&&!GEO.follow);b.setAttribute('aria-pressed',GEO.on?'true':'false')}
+function geoDist(lon,lat){if(!GEO.pos)return null;const R=6371000,r=Math.PI/180,[x,y]=GEO.pos,dl=(lat-y)*r,dn=(lon-x)*r,a=Math.sin(dl/2)**2+Math.cos(y*r)*Math.cos(lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(a))}
+const fmtD=d=>d==null?'':d<1000?`距離你約 ${Math.round(d/10)*10} m`:`距離你約 ${(d/1000).toFixed(1)} km`;
+let geoRedraw=0;function geoDraw(){const n=performance.now();if(n-geoRedraw<180)return;geoRedraw=n;GEO.t++;if(D)draw()}
+function geoCenter(z){const v=VS||IVS0;flyView({longitude:GEO.pos[0],latitude:GEO.pos[1],zoom:z!=null?Math.max(v.zoom,z):v.zoom})}
+function onOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=(360-e.alpha)%360;if(h==null)return;const so=(screen.orientation&&screen.orientation.angle)||0;GEO.head=(h+so)%360;geoDraw()}
+async function geoStart(){
+ if(!('geolocation' in navigator)){geoToast('這台裝置不支援定位');return}
+ if(!isSecureContext){geoToast('請從 GitHub 網址（https）開啟 App 才能定位');return}
+ GEO.on=true;GEO.follow=true;GEO.first=true;geoBtn();geoToast('定位中…',2500);
+ try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')geoToast('未開啟方向權限，只顯示位置')}}catch(e){}
+ addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onOri);
+ GEO.watch=navigator.geolocation.watchPosition(p=>{const c=p.coords;GEO.pos=[c.longitude,c.latitude];GEO.acc=c.accuracy||0;if(c.heading!=null&&!isNaN(c.heading)&&c.speed>1)GEO.head=c.heading;
+   if(GEO.first){GEO.first=false;const d=geoDist(121.4462,25.0015);if(d>5000)geoToast(`你目前不在浮洲附近（約 ${(d/1000).toFixed(0)} km）`,5000);else $('geotoast').hidden=true;geoCenter(16.8)}
+   else if(GEO.follow)geoCenter();
+   GEO.t++;if(D)draw();if(sel)info()},
+  e=>{geoToast(e.code===1?'沒有定位權限：請到手機設定允許瀏覽器或 App 使用位置':'暫時無法取得位置，請到空曠處再試',5000);if(e.code===1)geoStop()},
+  {enableHighAccuracy:true,maximumAge:3000,timeout:20000})}
+function geoStop(){if(GEO.watch!=null)navigator.geolocation.clearWatch(GEO.watch);GEO.watch=null;removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);
+ Object.assign(GEO,{on:false,follow:false,pos:null,head:null});geoBtn();if(D)draw()}
+function appNav(){const el=$('info');if(!el||el.hidden||!sel)return;let c=null;
+ if(String(sel).startsWith('prj:')){const p=D.projects.find(x=>x.name===sel.slice(4));c=p&&p.c}else{const p=D.plots.find(x=>x.id===sel);c=p&&p.c}
+ if(!c)return;const old=el.querySelector('.navrow');if(old)old.remove();
+ const d=document.createElement('div');d.className='navrow';
+ d.innerHTML=`<a class="navbtn" href="https://www.google.com/maps/dir/?api=1&destination=${c[1].toFixed(6)},${c[0].toFixed(6)}" target="_blank" rel="noopener">導航到這裡</a><span>${fmtD(geoDist(c[0],c[1]))}</span>`;
+ el.appendChild(d)}
+if(window.APP){
+ const nav=$('nav'),home=nav&&nav.querySelector('[data-a="home"]');
+ if(home){const b=document.createElement('button');b.id='locb';b.className='wide';b.type='button';b.setAttribute('aria-label','定位我的位置');b.textContent='◎ 定位';home.before(b);
+  b.addEventListener('click',()=>{if(!GEO.on)geoStart();else if(!GEO.follow){GEO.follow=true;geoBtn();if(GEO.pos)geoCenter()}else geoStop()})}
+ const _info=info;info=function(){_info();appNav()};
 }
 const DATA=window.APP_DATA||'';
 async function get(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
