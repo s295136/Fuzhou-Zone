@@ -39,6 +39,12 @@ button,input,select{font:inherit;color:inherit}
 #geotoast{position:fixed;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top));z-index:41;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:9px 14px;font-size:14px;box-shadow:0 6px 24px #0004;max-width:86vw}
 #geotoast[hidden]{display:none}
 .navrow{display:flex;align-items:center;gap:10px;margin:12px 0 2px;flex-wrap:wrap}.navbtn{display:inline-block;background:#1f6fe0;color:#fff!important;text-decoration:none;font-weight:700;padding:8px 14px;border-radius:10px;font-size:14px}.navrow span{font-size:13px;color:var(--mute)}
+#navbar{position:fixed;left:10px;right:10px;top:calc(62px + env(safe-area-inset-top));z-index:6;background:#1f6fe0;color:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px #0005;display:flex;gap:12px;align-items:center}
+#navbar[hidden]{display:none}@media(min-width:821px){#navbar{left:372px;right:auto;width:460px}}#navbar .ar{font-size:34px;line-height:1;width:40px;text-align:center;flex:none}#navbar .tx{flex:1;min-width:0}
+#navbar .t1{font-size:17px;font-weight:800;line-height:1.3}#navbar .t2{font-size:13px;opacity:.9;margin-top:2px}
+#navbar .md{display:flex;gap:4px;margin-top:6px}#navbar .md button{font:inherit;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid #fff8;background:transparent;color:#fff;cursor:pointer}#navbar .md button.on{background:#fff;color:#1f6fe0}
+#navbar .xx{flex:none;font:inherit;font-size:20px;width:36px;height:36px;border-radius:10px;border:0;background:#fff3;color:#fff;cursor:pointer}
+.navrow .alt{font-size:13px;color:var(--mute);text-decoration:underline}
 </style>
 </head>
 <body>
@@ -146,6 +152,7 @@ button,input,select{font:inherit;color:inherit}
 </header>
 <div id="apphelp" hidden role="dialog" aria-modal="true" aria-labelledby="apphh"><div><h3 id="apphh">加入手機主畫面</h3><div id="appsteps"></div><button type="button" id="appok">知道了</button></div></div>
 <div id="geotoast" hidden role="status"></div>
+<div id="navbar" hidden role="status" aria-live="polite"><div class="ar" id="nvar">↑</div><div class="tx"><div class="t1" id="nvt1">規劃路線中…</div><div class="t2" id="nvt2"></div><div class="md"><button type="button" data-m="car" class="on">開車</button><button type="button" data-m="foot">步行</button></div></div><button type="button" class="xx" id="nvx" aria-label="結束導航">×</button></div>
 <div id="updtoast" hidden role="status">圖資有新版，點這裡重新載入</div>
 <section id="stage">
  <div id="map"></div>
@@ -899,12 +906,12 @@ function appBase(L){
   renderSubLayers:p=>{const b=p.tile.bbox;return new deck.BitmapLayer(p,{data:null,image:p.data,bounds:[b.west,b.south,b.east,b.north],desaturate:dk?.6:.15,tintColor:dk?[120,130,150]:[255,255,255],parameters:{depthTest:false,depthMask:false}})},
   updateTriggers:{renderSubLayers:dk}});
  return [OSMT,...L.filter(l=>!drop.has(l.id))]}
-function geoLayers(){if(!window.APP||!GEO.pos)return[];const [x,y]=GEO.pos,K=Math.cos(y*Math.PI/180)*111320,KY2=110574,top={depthTest:false,depthMask:false},out=[];
+function geoLayers(){if(!window.APP)return[];if(!GEO.pos)return navLayers();const [x,y]=GEO.pos,K=Math.cos(y*Math.PI/180)*111320,KY2=110574,top={depthTest:false,depthMask:false},out=[];
  out.push(new deck.ScatterplotLayer({id:'geoacc',data:[0],getPosition:()=>[x,y,.5],getRadius:Math.max(4,GEO.acc),radiusUnits:'meters',filled:true,stroked:true,getFillColor:[31,111,224,38],getLineColor:[31,111,224,140],lineWidthMinPixels:1,parameters:top,updateTriggers:{getPosition:GEO.t,getRadius:GEO.t}}));
  if(GEO.head!=null){const h=GEO.head*Math.PI/180,R=Math.max(18,GEO.acc*.6),sp=.5,pts=[[x,y]];for(let i=0;i<=12;i++){const a=h-sp+2*sp*i/12;pts.push([x+Math.sin(a)*R/K,y+Math.cos(a)*R/KY2])}
   out.push(new deck.SolidPolygonLayer({id:'geohead',data:[pts],getPolygon:d=>d.map(q=>[q[0],q[1],.6]),getFillColor:[31,111,224,90],parameters:top,updateTriggers:{getPolygon:GEO.t}}))}
  out.push(new deck.ScatterplotLayer({id:'geodot',data:[0],getPosition:()=>[x,y,1],getRadius:7,radiusUnits:'pixels',stroked:true,getFillColor:[31,111,224,255],getLineColor:[255,255,255,255],lineWidthUnits:'pixels',getLineWidth:3,parameters:top,updateTriggers:{getPosition:GEO.t}}));
- return out}
+ return [...navLayers(),...out]}
 function geoToast(m,ms=4000){const e=$('geotoast');if(!e)return;e.textContent=m;e.hidden=false;clearTimeout(geoToast.t);geoToast.t=setTimeout(()=>e.hidden=true,ms)}
 function geoBtn(){const b=$('locb');if(!b)return;b.classList.toggle('on',GEO.on&&GEO.follow);b.classList.toggle('track',GEO.on&&!GEO.follow);b.setAttribute('aria-pressed',GEO.on?'true':'false')}
 function geoDist(lon,lat){if(!GEO.pos)return null;const R=6371000,r=Math.PI/180,[x,y]=GEO.pos,dl=(lat-y)*r,dn=(lon-x)*r,a=Math.sin(dl/2)**2+Math.cos(y*r)*Math.cos(lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(a))}
@@ -919,24 +926,73 @@ async function geoStart(){
  try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')geoToast('未開啟方向權限，只顯示位置')}}catch(e){}
  addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onOri);
  GEO.watch=navigator.geolocation.watchPosition(p=>{const c=p.coords;GEO.pos=[c.longitude,c.latitude];GEO.acc=c.accuracy||0;if(c.heading!=null&&!isNaN(c.heading)&&c.speed>1)GEO.head=c.heading;
-   if(GEO.first){GEO.first=false;const d=geoDist(121.4462,25.0015);if(d>5000)geoToast(`你目前不在浮洲附近（約 ${(d/1000).toFixed(0)} km）`,5000);else $('geotoast').hidden=true;geoCenter(16.8)}
+   if(GEO.first){GEO.first=false;const d=geoDist(121.4462,25.0015);if(d>5000)geoToast(`你目前不在浮洲附近（約 ${(d/1000).toFixed(0)} km）`,5000);else $('geotoast').hidden=true;geoCenter(NAV.on?17.2:16.8)}
    else if(GEO.follow)geoCenter();
+   if(NAV.on){if(!NAV.r&&!NAV.busy)navRoute();else navUpdate()}
    GEO.t++;if(D)draw();if(sel)info()},
   e=>{geoToast(e.code===1?'沒有定位權限：請到手機設定允許瀏覽器或 App 使用位置':'暫時無法取得位置，請到空曠處再試',5000);if(e.code===1)geoStop()},
   {enableHighAccuracy:true,maximumAge:3000,timeout:20000})}
-function geoStop(){if(GEO.watch!=null)navigator.geolocation.clearWatch(GEO.watch);GEO.watch=null;removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);
+function geoStop(){if(NAV.on)navStop();if(GEO.watch!=null)navigator.geolocation.clearWatch(GEO.watch);GEO.watch=null;removeEventListener('deviceorientationabsolute',onOri);removeEventListener('deviceorientation',onOri);
  Object.assign(GEO,{on:false,follow:false,pos:null,head:null});geoBtn();if(D)draw()}
 function appNav(){const el=$('info');if(!el||el.hidden||!sel)return;let c=null;
  if(String(sel).startsWith('prj:')){const p=D.projects.find(x=>x.name===sel.slice(4));c=p&&p.c}else{const p=D.plots.find(x=>x.id===sel);c=p&&p.c}
  if(!c)return;const old=el.querySelector('.navrow');if(old)old.remove();
  const d=document.createElement('div');d.className='navrow';
- d.innerHTML=`<a class="navbtn" href="https://www.google.com/maps/dir/?api=1&destination=${c[1].toFixed(6)},${c[0].toFixed(6)}" target="_blank" rel="noopener">導航到這裡</a><span>${fmtD(geoDist(c[0],c[1]))}</span>`;
- el.appendChild(d)}
+ const nm=(el.querySelector('h2')||{}).textContent||'目的地';
+ d.innerHTML=`<a class="navbtn" href="#" role="button">導航到這裡</a><span>${fmtD(geoDist(c[0],c[1]))}</span><a class="alt" href="https://www.google.com/maps/dir/?api=1&destination=${c[1].toFixed(6)},${c[0].toFixed(6)}" target="_blank" rel="noopener">用 Google 地圖開啟</a>`;
+ d.querySelector('.navbtn').addEventListener('click',ev=>{ev.preventDefault();navStart([c[0],c[1]],nm)});
+ const sub=el.querySelector('.sub');if(sub)sub.after(d);else el.appendChild(d)}
+
+// ── App 版：在 OSM 地圖上導航（FOSSGIS / OSRM 路線服務）──
+const NAV={on:false,to:null,name:'',mode:'car',r:null,busy:false,last:0,idx:0,arrived:false};
+const navM=(a,b,lat)=>{const K=Math.cos(lat*Math.PI/180)*111320;return Math.hypot((a[0]-b[0])*K,(a[1]-b[1])*110574)};
+function navTxt(st){const m=st.maneuver,mod=m.modifier||'',t=m.type,nm=st.name?`，進入${st.name}`:'';
+ const turn={left:'左轉',right:'右轉','slight left':'靠左','slight right':'靠右','sharp left':'左急轉','sharp right':'右急轉',straight:'直行',uturn:'迴轉'}[mod]||'繼續前進';
+ if(t==='depart')return '出發'+(st.name?`，沿${st.name}`:'');if(t==='arrive')return '抵達目的地';
+ if(t==='roundabout'||t==='rotary')return `進入圓環，第 ${m.exit||1} 個出口`;
+ if(t==='on ramp')return '上匝道'+nm;if(t==='off ramp')return '下匝道'+nm;if(t==='merge')return '併入'+(st.name||'主線');
+ if(t==='fork')return (mod.includes('left')?'岔路靠左':mod.includes('right')?'岔路靠右':'岔路直行')+nm;
+ if(t==='continue'||t==='new name')return (mod&&mod!=='straight'?turn:'繼續直行')+nm;
+ return turn+nm}
+function navArrow(st){const mod=(st.maneuver.modifier||''),t=st.maneuver.type;if(t==='arrive')return '⚑';if(t==='roundabout'||t==='rotary')return '⟳';
+ return {left:'↰',right:'↱','slight left':'↖','slight right':'↗','sharp left':'↰','sharp right':'↱',uturn:'↶'}[mod]||'↑'}
+const fmtL=d=>d<1000?`${Math.max(10,Math.round(d/10)*10)} m`:`${(d/1000).toFixed(1)} km`;
+const fmtT=s=>s<3600?`約 ${Math.max(1,Math.round(s/60))} 分`:`約 ${Math.floor(s/3600)} 小時 ${Math.round(s%3600/60)} 分`;
+async function navRoute(){if(!GEO.pos||!NAV.to||NAV.busy)return;NAV.busy=true;NAV.last=Date.now();
+ const prof=NAV.mode==='foot'?['routed-foot','foot']:['routed-car','driving'];
+ const u=`https://routing.openstreetmap.de/${prof[0]}/route/v1/${prof[1]}/${GEO.pos[0].toFixed(6)},${GEO.pos[1].toFixed(6)};${NAV.to[0].toFixed(6)},${NAV.to[1].toFixed(6)}?overview=full&geometries=geojson&steps=true`;
+ try{const j=await (await fetch(u)).json();if(j.code!=='Ok'||!j.routes||!j.routes[0])throw new Error(j.code||'no route');
+  const R=j.routes[0],c=R.geometry.coordinates,cum=[0];for(let i=1;i<c.length;i++)cum.push(cum[i-1]+navM(c[i],c[i-1],c[i][1]));
+  const steps=R.legs[0].steps.map(st=>{let bi=0,bd=1e9;const L=st.maneuver.location;for(let i=0;i<c.length;i++){const d=navM(c[i],L,L[1]);if(d<bd){bd=d;bi=i}}return Object.assign(st,{at:cum[bi]})});
+  NAV.r={c,cum,steps,dist:R.distance,dur:R.duration};NAV.idx=0;navUpdate()}
+ catch(e){$('nvt1').textContent='無法規劃路線';$('nvt2').textContent='請確認網路連線，或改用 Google 地圖';}
+ NAV.busy=false;GEO.t++;if(D)draw()}
+function navUpdate(){const r=NAV.r;if(!r||!GEO.pos)return;const p=GEO.pos;
+ let bi=NAV.idx,bd=1e9;for(let i=Math.max(0,NAV.idx-5);i<Math.min(r.c.length,NAV.idx+400);i++){const d=navM(r.c[i],p,p[1]);if(d<bd){bd=d;bi=i}}
+ NAV.idx=bi;const tot=r.cum[r.cum.length-1]||r.dist,done=r.cum[bi],left=Math.max(0,tot-done),toDest=navM(p,NAV.to,p[1]);
+ if(toDest<25||left<15){NAV.arrived=true;$('nvar').textContent='⚑';$('nvt1').textContent='已抵達目的地';$('nvt2').textContent=NAV.name;return}
+ if(bd>50&&Date.now()-NAV.last>10000){$('nvt2').textContent='偏離路線，重新規劃中…';navRoute();return}
+ const nx=r.steps.find(st=>st.at>done+8&&st.maneuver.type!=='depart')||r.steps[r.steps.length-1];
+ $('nvar').textContent=navArrow(nx);$('nvt1').textContent=(nx.maneuver.type==='arrive'?'':fmtL(nx.at-done)+' 後 ')+navTxt(nx);
+ $('nvt2').textContent=`剩 ${fmtL(left)}・${fmtT(r.dur*left/Math.max(1,tot))}・${NAV.name}`}
+function navLayers(){if(!NAV.on||!NAV.to)return[];const top={depthTest:false,depthMask:false},out=[];
+ if(NAV.r){const c=NAV.r.c.slice(NAV.idx).map(q=>[q[0],q[1],.8]);if(GEO.pos)c.unshift([GEO.pos[0],GEO.pos[1],.8]);
+  out.push(new deck.PathLayer({id:'navcase',data:[c],getPath:d=>d,getColor:[255,255,255,230],getWidth:11,widthUnits:'pixels',capRounded:true,jointRounded:true,parameters:top,updateTriggers:{getPath:GEO.t}}),
+   new deck.PathLayer({id:'navline',data:[c],getPath:d=>d,getColor:[31,111,224,255],getWidth:7,widthUnits:'pixels',capRounded:true,jointRounded:true,parameters:top,updateTriggers:{getPath:GEO.t}}))}
+ out.push(new deck.ScatterplotLayer({id:'navdest',data:[0],getPosition:()=>[NAV.to[0],NAV.to[1],1],getRadius:9,radiusUnits:'pixels',stroked:true,getFillColor:[214,48,49,255],getLineColor:[255,255,255,255],lineWidthUnits:'pixels',getLineWidth:3,parameters:top,updateTriggers:{getPosition:NAV.to}}));
+ return out}
+function navStart(to,name){NAV.on=true;NAV.to=to;NAV.name=name||'目的地';NAV.r=null;NAV.arrived=false;NAV.idx=0;
+ $('navbar').hidden=false;$('nvar').textContent='↑';$('nvt1').textContent=GEO.pos?'規劃路線中…':'定位中…';$('nvt2').textContent=NAV.name;
+ sel=null;info();render();
+ if(!GEO.on)geoStart();else{GEO.follow=true;geoBtn();if(GEO.pos){geoCenter(17.2);navRoute()}}}
+function navStop(){NAV.on=false;NAV.r=null;NAV.to=null;$('navbar').hidden=true;GEO.t++;if(D)draw()}
 if(window.APP){
  const nav=$('nav'),home=nav&&nav.querySelector('[data-a="home"]');
  if(home){const b=document.createElement('button');b.id='locb';b.className='wide';b.type='button';b.setAttribute('aria-label','定位我的位置');b.textContent='◎ 定位';home.before(b);
   b.addEventListener('click',()=>{if(!GEO.on)geoStart();else if(!GEO.follow){GEO.follow=true;geoBtn();if(GEO.pos)geoCenter()}else geoStop()})}
  const _info=info;info=function(){_info();appNav()};
+ $('nvx').addEventListener('click',navStop);
+ document.querySelectorAll('#navbar .md button').forEach(b=>b.addEventListener('click',()=>{NAV.mode=b.dataset.m;document.querySelectorAll('#navbar .md button').forEach(x=>x.classList.toggle('on',x===b));NAV.r=null;$('nvt1').textContent='規劃路線中…';navRoute()}));
 }
 const DATA=window.APP_DATA||'';
 async function get(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
