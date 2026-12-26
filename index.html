@@ -427,7 +427,7 @@ function render(){
   new deck.TextLayer({id:'rl',data:OSM.lab,getPosition:d=>d.c,getText:d=>d.n,getAngle:d=>d.a,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',getSize:11,getColor:[...ink,170],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},billboard:false,sizeUnits:'pixels',updateTriggers:{getColor:dk,outlineColor:dk}}),
   new deck.TextLayer({id:'nm',data:D.plots.filter(p=>p.n),getPosition:d=>[...d.c,30],getText:d=>d.n,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',getSize:12,getColor:[...ink,210],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},updateTriggers:{getColor:dk,outlineColor:dk}})
  ];
- BASE=withOsm(L);draw()}
+ BASE=withOsm([...L,...golfLayers()]);draw()}
 
 // ── 輕軌列車：沿整條路線（北側示意段→浮洲段→往亞東示意段）來回行駛 ──
 const KX=111320*Math.cos(25*Math.PI/180),KY=110574;
@@ -811,6 +811,26 @@ setTimeout(radarTick,6000);setInterval(radarTick,2*60*1000);
 let t0=performance.now();
 
 // ── OSM 街道底圖（區外也能看到各地街道）──
+
+// ── 遠東高爾夫練習場（現況，隨「計畫區內現況建物」開關）：桁架塔、防護網、弧形打擊棚、草坪 ──
+let GOLF=null;
+function golfPrep(){if(GOLF)return GOLF;if(!D||!D.golf)return null;const g=D.golf;
+ const mk=M=>{const n=M.pos.length/3,nor=new Float32Array(n*3);for(let i=0;i<n;i++)nor[i*3+2]=1;return{attributes:{positions:{value:new Float32Array(M.pos),size:3},normals:{value:nor,size:3},texCoords:{value:new Float32Array(M.uv),size:2}},indices:{value:new Uint32Array(M.idx),size:1}}};
+ const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(235,240,238,.05)';x.fillRect(0,0,64,64);x.strokeStyle='rgba(250,252,250,.55)';x.lineWidth=1;
+ for(let i=0;i<=64;i+=8){x.beginPath();x.moveTo(i,0);x.lineTo(i,64);x.stroke();x.beginPath();x.moveTo(0,i);x.lineTo(64,i);x.stroke()}
+ GOLF={net:mk(g.nets),fence:mk(g.fence),tex:c,o:[g.o[0],g.o[1],0]};return GOLF}
+function golfLayers(){if(!S.bi)return[];const G=golfPrep();if(!G)return[];const g=D.golf,dk=isDark(),night=SKY&&SKY.n>.5;
+ const cs=deck.COORDINATE_SYSTEM.METER_OFFSETS,O=G.o,tp={depthMask:false};
+ const L=[new deck.SolidPolygonLayer({id:'golfb',data:g.boxes,coordinateSystem:cs,coordinateOrigin:O,extruded:true,pickable:true,getPolygon:d=>d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,
+   getFillColor:d=>dk?[d.c[0]*.45,d.c[1]*.48,d.c[2]*.55,250]:[...d.c,255],material:{ambient:.52,diffuse:.55,shininess:10},updateTriggers:{getFillColor:dk}}),
+  new deck.PathLayer({id:'golfl',data:g.lines,coordinateSystem:cs,coordinateOrigin:O,getPath:d=>d.p,getWidth:d=>d.w,widthUnits:'meters',widthMinPixels:d=>d.k?.6:1,
+   getColor:d=>d.k?(dk?[150,156,162,200]:[70,74,78,200]):(dk?[130,136,142,255]:[146,150,152,255]),capRounded:false,jointRounded:false,updateTriggers:{getColor:dk}}),
+  new deck.SimpleMeshLayer({id:'golffence',data:[0],mesh:G.fence,coordinateSystem:cs,coordinateOrigin:O,getPosition:[0,0,0],getColor:dk?[20,70,50,150]:[34,122,84,170],material:{ambient:.9,diffuse:.1},parameters:tp,updateTriggers:{getColor:dk}}),
+  new deck.SimpleMeshLayer({id:'golfnet',data:[0],mesh:G.net,texture:G.tex,coordinateSystem:cs,coordinateOrigin:O,getPosition:[0,0,0],getColor:[255,255,255],opacity:dk?.45:.6,material:{ambient:.95,diffuse:.1},parameters:tp}),
+  new deck.TextLayer({id:'golflab',data:[0],coordinateSystem:cs,coordinateOrigin:O,getPosition:[g.label[0],g.label[1],52],getText:()=>'遠東高爾夫練習場',characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:13,getColor:dk?[230,234,238,255]:[40,44,48,255],outlineWidth:3,outlineColor:dk?[21,25,30,255]:[255,255,255,255],fontSettings:{sdf:true},billboard:true,updateTriggers:{getColor:dk,outlineColor:dk}})];
+ if(night)L.push(new deck.ScatterplotLayer({id:'golflamp',data:g.lamps,coordinateSystem:cs,coordinateOrigin:O,getPosition:d=>d,getRadius:3.5,radiusUnits:'meters',radiusMinPixels:3,getFillColor:[255,246,214,230],parameters:{depthMask:false}}),
+  new deck.ScatterplotLayer({id:'golfglow',data:g.lamps,coordinateSystem:cs,coordinateOrigin:O,getPosition:d=>[d[0],d[1],1],getRadius:34,radiusUnits:'meters',getFillColor:[255,236,180,42],parameters:{depthMask:false}}));
+ return L}
 function osmTileLayer(){const dk=isDark();
  return new deck.TileLayer({id:'osmt',data:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',minZoom:0,maxZoom:19,tileSize:256,maxRequests:8,
   renderSubLayers:p=>{const b=p.tile.bbox;return new deck.BitmapLayer(p,{data:null,image:p.data,bounds:[[b.west,b.south,1.2],[b.west,b.north,1.2],[b.east,b.north,1.2],[b.east,b.south,1.2]],desaturate:dk?.6:.2,tintColor:dk?[115,125,145]:[255,255,255],parameters:{depthTest:true,depthMask:false}})},
