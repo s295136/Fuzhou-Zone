@@ -155,7 +155,7 @@ button,input,select{font:inherit;color:inherit}
 </header>
 <div id="apphelp" hidden role="dialog" aria-modal="true" aria-labelledby="apphh"><div><h3 id="apphh">加入手機主畫面</h3><div id="appsteps"></div><button type="button" id="appok">知道了</button></div></div>
 <div id="geotoast" hidden role="status"></div>
-<div id="navbar" hidden role="status" aria-live="polite"><div class="ar" id="nvar">↑</div><div class="tx"><div class="t1" id="nvt1">規劃路線中…</div><div class="t2" id="nvt2"></div><div class="md"><button type="button" data-m="car" class="on">開車</button><button type="button" data-m="foot">步行</button></div></div><button type="button" class="xx" id="nvx" aria-label="結束導航">×</button></div>
+<div id="navbar" hidden role="status" aria-live="polite"><div class="ar" id="nvar">↑</div><div class="tx"><div class="t1" id="nvt1">規劃路線中…</div><div class="t2" id="nvt2"></div><div class="md"><button type="button" data-m="car" class="on">開車</button><button type="button" data-m="foot">步行</button><button type="button" id="nvpt">捷運・公車 ↗</button></div></div><button type="button" class="xx" id="nvx" aria-label="結束導航">×</button></div>
 <div id="updtoast" hidden role="status">圖資有新版，點這裡重新載入</div>
 <section id="stage">
  <div id="map"></div>
@@ -986,7 +986,7 @@ function navLayers(){if(!NAV.on||!NAV.to)return[];const top={depthTest:false,dep
    new deck.PathLayer({id:'navline',data:[c],getPath:d=>d,getColor:[31,111,224,255],getWidth:7,widthUnits:'pixels',capRounded:true,jointRounded:true,parameters:top,updateTriggers:{getPath:GEO.t}}))}
  out.push(new deck.ScatterplotLayer({id:'navdest',data:[0],getPosition:()=>[NAV.to[0],NAV.to[1],1],getRadius:9,radiusUnits:'pixels',stroked:true,getFillColor:[214,48,49,255],getLineColor:[255,255,255,255],lineWidthUnits:'pixels',getLineWidth:3,parameters:top,updateTriggers:{getPosition:NAV.to}}));
  return out}
-function navStart(to,name,mode){if(mode){NAV.mode=mode;document.querySelectorAll('#navbar .md button').forEach(x=>x.classList.toggle('on',x.dataset.m===mode))}NAV.on=true;NAV.to=to;NAV.name=name||'目的地';NAV.r=null;NAV.arrived=false;NAV.idx=0;
+function navStart(to,name,mode){if(mode){NAV.mode=mode;document.querySelectorAll('#navbar .md button[data-m]').forEach(x=>x.classList.toggle('on',x.dataset.m===mode))}NAV.on=true;NAV.to=to;NAV.name=name||'目的地';NAV.r=null;NAV.arrived=false;NAV.idx=0;
  $('navbar').hidden=false;$('nvar').textContent='↑';$('nvt1').textContent=GEO.pos?'規劃路線中…':'定位中…';$('nvt2').textContent=NAV.name;
  sel=null;info();render();
  if(!GEO.on)geoStart();else{GEO.follow=true;geoBtn();if(GEO.pos){geoCenter(17.2);navRoute()}}}
@@ -1020,7 +1020,8 @@ if(window.APP){
   b.addEventListener('click',()=>{if(!GEO.on)geoStart();else if(!GEO.follow){GEO.follow=true;geoBtn();if(GEO.pos)geoCenter()}else geoStop()})}
  const _info=info;info=function(){if(sel&&String(sel).startsWith('stop:'))stopCard();else _info();appNav()};
  $('nvx').addEventListener('click',navStop);
- document.querySelectorAll('#navbar .md button').forEach(b=>b.addEventListener('click',()=>{NAV.mode=b.dataset.m;document.querySelectorAll('#navbar .md button').forEach(x=>x.classList.toggle('on',x===b));NAV.r=null;$('nvt1').textContent='規劃路線中…';navRoute()}));
+ $('nvpt').addEventListener('click',()=>{if(!NAV.to)return;const o=GEO.pos?`&origin=${GEO.pos[1].toFixed(6)},${GEO.pos[0].toFixed(6)}`:'';window.open(`https://www.google.com/maps/dir/?api=1${o}&destination=${NAV.to[1].toFixed(6)},${NAV.to[0].toFixed(6)}&travelmode=transit`,'_blank','noopener')});
+ document.querySelectorAll('#navbar .md button[data-m]').forEach(b=>b.addEventListener('click',()=>{NAV.mode=b.dataset.m;document.querySelectorAll('#navbar .md button[data-m]').forEach(x=>x.classList.toggle('on',x===b));NAV.r=null;$('nvt1').textContent='規劃路線中…';navRoute()}));
 }
 const DATA=window.APP_DATA||'';
 async function get(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
