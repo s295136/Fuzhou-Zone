@@ -347,7 +347,7 @@ function terPrep(){if(TER.mesh||!D||!D.dem)return TER.mesh;const M=D.dem,C=M.c,R
  for(let r=0;r<R;r++)for(let c=0;c<C;c++){const k=r*C+c,e=bin.charCodeAt(k)*M.step;raw[k]=e;
   const lon=M.lon0+(M.lon1-M.lon0)*c/(C-1),lat=M.lat1-(M.lat1-M.lat0)*r/(R-1),x=(lon-O[0])*kx,y=(lat-O[1])*ky;
   const dx=Math.max(bx0-x,0,x-bx1),dy=Math.max(by0-y,0,y-by1),f=ss(300,3000,Math.hypot(dx,dy));
-  let z=Math.max(0,e-10)*f-3;if(RMASK&&RMASK[k])z=Math.min(z,-7);if(TRZ&&trNear(x,y))z=Math.min(z,-14);el[k]=z;pos[k*3]=x;pos[k*3+1]=y;pos[k*3+2]=z;uv[k*2]=c/(C-1);uv[k*2+1]=r/(R-1)}
+  let z=Math.max(0,e-40)*f-3;if(RMASK&&RMASK[k])z=Math.min(z,-7);if(TRZ&&trNear(x,y))z=Math.min(z,-14);el[k]=z;pos[k*3]=x;pos[k*3+1]=y;pos[k*3+2]=z;uv[k*2]=c/(C-1);uv[k*2+1]=r/(R-1)}
  const nor=new Float32Array(C*R*3),dxm=(M.lon1-M.lon0)/(C-1)*kx,dym=(M.lat1-M.lat0)/(R-1)*ky;
  for(let r=0;r<R;r++)for(let c=0;c<C;c++){const k=r*C+c,zl=el[r*C+Math.max(0,c-1)],zr=el[r*C+Math.min(C-1,c+1)],zu=el[Math.max(0,r-1)*C+c],zd=el[Math.min(R-1,r+1)*C+c];
   const gx=(zr-zl)/(2*dxm),gy=(zu-zd)/(2*dym),l=Math.hypot(gx,gy,1);nor[k*3]=-gx/l;nor[k*3+1]=-gy/l;nor[k*3+2]=1/l}
@@ -427,7 +427,7 @@ function render(){
   new deck.TextLayer({id:'rl',data:OSM.lab,getPosition:d=>d.c,getText:d=>d.n,getAngle:d=>d.a,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',getSize:11,getColor:[...ink,170],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},billboard:false,sizeUnits:'pixels',updateTriggers:{getColor:dk,outlineColor:dk}}),
   new deck.TextLayer({id:'nm',data:D.plots.filter(p=>p.n),getPosition:d=>[...d.c,30],getText:d=>d.n,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',getSize:12,getColor:[...ink,210],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},updateTriggers:{getColor:dk,outlineColor:dk}})
  ];
- BASE=L;draw()}
+ BASE=withOsm(L);draw()}
 
 // ── 輕軌列車：沿整條路線（北側示意段→浮洲段→往亞東示意段）來回行駛 ──
 const KX=111320*Math.cos(25*Math.PI/180),KY=110574;
@@ -753,6 +753,13 @@ $('wxm').value=WX.mode;$('wxm').addEventListener('change',e=>{WX.mode=e.target.v
 wxFetch();setInterval(()=>{if(WX.mode==='live')wxFetch()},15*60*1000);
 
 let t0=performance.now();
+
+// ── OSM 街道底圖（區外也能看到各地街道）──
+function osmTileLayer(){const dk=isDark();
+ return new deck.TileLayer({id:'osmt',data:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',minZoom:0,maxZoom:19,tileSize:256,maxRequests:8,
+  renderSubLayers:p=>{const b=p.tile.bbox;return new deck.BitmapLayer(p,{data:null,image:p.data,bounds:[[b.west,b.south,1.2],[b.west,b.north,1.2],[b.east,b.north,1.2],[b.east,b.south,1.2]],desaturate:dk?.6:.2,tintColor:dk?[115,125,145]:[255,255,255],parameters:{depthTest:true,depthMask:false}})},
+  updateTriggers:{renderSubLayers:dk}})}
+function withOsm(L){const i=L.findIndex(l=>l&&l.id==='terrain');const T=osmTileLayer();if(i<0)return[T,...L];const M=L.slice();M.splice(i+1,0,T);return M}
 function draw(){
  cancelAnimationFrame(raf);
  wxOverlay();
