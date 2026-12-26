@@ -2,15 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#15191e">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="浮洲模擬">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>浮洲容積模擬</title>
 <meta name="claude:search" content="板橋浮洲地區都市計畫的 3D 容積量體模擬地圖，以 OpenStreetMap 道路、水系與現況建物為底圖，並標示規劃中的泰山板橋輕軌路線。依分區的建蔽率、容積率與各項容積獎勵，把每個街廓推算成立體建築量體，可用滑桿調整獎勵比例並點擊街廓查看樓層與推估戶數。類似都市計畫量體模型、容積試算器或 3D 分區地圖。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,15 +17,6 @@ button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#appbtn{margin-left:auto;align-self:center;font:inherit;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
-#appbtn[hidden]{display:none}
-#apphelp{position:fixed;inset:0;z-index:50;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px}
-#apphelp[hidden]{display:none}
-#apphelp>div{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;max-width:380px;padding:20px 22px;font-size:15px;line-height:1.7;box-shadow:0 10px 40px #0006}
-#apphelp h3{margin:0 0 8px;font-size:18px}#apphelp ol{margin:6px 0 12px;padding-left:22px}#apphelp button{font:inherit;font-weight:700;padding:8px 16px;border-radius:10px;border:0;background:var(--acc);color:#16181c;cursor:pointer}
-#updtoast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:14px;box-shadow:0 6px 24px #0004;cursor:pointer}
-#updtoast[hidden]{display:none}
-@media (display-mode:standalone){#top{padding-top:calc(10px + env(safe-area-inset-top))}#appbtn{display:none}}
 </style>
 </head>
 <body>
@@ -137,10 +120,7 @@ button,input,select{font:inherit;color:inherit}
 <header id="top">
  <h1>浮洲容積模擬</h1>
  <p>板橋浮洲地區 278.5 公頃・依現行細部計畫土管要點推算每個街廓的可建量體</p>
- <button id="appbtn" type="button" hidden>安裝成 App</button>
 </header>
-<div id="apphelp" hidden role="dialog" aria-modal="true" aria-labelledby="apphh"><div><h3 id="apphh">加入手機主畫面</h3><div id="appsteps"></div><button type="button" id="appok">知道了</button></div></div>
-<div id="updtoast" hidden role="status">圖資有新版，點這裡重新載入</div>
 <section id="stage">
  <div id="map"></div>
  <div id="load">載入圖資中…</div>
@@ -848,24 +828,6 @@ deckgl=new deck.Deck({parent:$('map'),
   return{text:(p.n||p.z)+(c&&!c.pub&&!c.exist?`\n${c.floors} 層・容積率 ${fmt(c.far)}%`:''),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}}},
  onClick:({object,layer})=>{if(object&&layer.id==='prj'){sel='prj:'+object.pr.name;info();render();return}const p=object?(layer.id==='vol'?object.p:layer.id==='ground'?object:null):null;sel=p?p.id:null;info();render()}
 });
-
-// ── 手機 App（PWA）：離線快取、加入主畫面、新版提示 ──
-(()=>{const btn=$('appbtn'),help=$('apphelp'),steps=$('appsteps');let ask=null;
- const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
- const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<820;
- if(mobile){const sh=$('shd');if(sh&&sh.checked){sh.checked=false}}   // 手機預設關閉日照陰影，較順
- let reg=false;if('serviceWorker' in navigator&&location.protocol==='https:'&&!self.claude){try{navigator.serviceWorker.register('sw.js').then(()=>{reg=true}).catch(()=>{});
-   navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='fz-updated')$('updtoast').hidden=false})}catch(e){}}
- $('updtoast').addEventListener('click',()=>location.reload());
- addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;if(!standalone)btn.hidden=false});
- if(!standalone&&mobile&&!self.claude)btn.hidden=false;
- btn.addEventListener('click',async()=>{if(ask){ask.prompt();try{await ask.userChoice}catch(e){}ask=null;return}
-  steps.innerHTML=ios?'<ol><li>用 <b>Safari</b> 開啟這個網址</li><li>點下方的「分享」按鈕（方框加向上箭頭）</li><li>選「加入主畫面」，再按「新增」</li></ol><p>之後從主畫面圖示「浮洲模擬」開啟，就是全螢幕 App；第一次開完後，沒有網路也能看。</p>'
-   :'<ol><li>用 <b>Chrome</b> 開啟這個網址</li><li>點右上角「⋮」選單</li><li>選「加到主畫面」或「安裝應用程式」</li></ol><p>之後從主畫面圖示「浮洲模擬」開啟，就是全螢幕 App；第一次開完後，沒有網路也能看。</p>';
-  help.hidden=false});
- $('appok').addEventListener('click',()=>help.hidden=true);help.addEventListener('click',e=>{if(e.target===help)help.hidden=true});
-})();
 async function get(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
 Promise.all([get('fuzhou.json'),get('osm.json')]).then(([d,o])=>{D=d;OSM=o;$('load').remove();legend();update()}).catch(e=>{$('load').textContent='圖資載入失敗：'+e.message});
 }
