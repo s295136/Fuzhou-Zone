@@ -576,25 +576,52 @@ function wxApply(){const L=WX.live,m=WX.mode;let b;
  wxOverlay();chipSync();
  chipSync();if(D)draw()}
 function wxOverlay(){const {fog,dark}=WX.E; const fd=$('wxfog');if(fd)fd.style.background=WXON()&&fog>0?`linear-gradient(to bottom,rgba(214,220,226,${(.9*fog).toFixed(2)}) 0%,rgba(214,220,226,${(.55*fog).toFixed(2)}) 40%,rgba(214,220,226,${(.18*fog).toFixed(2)}) 80%,rgba(214,220,226,0) 100%)`:'none'; const dd=$('wxdim');if(dd)dd.style.background=WXON()&&dark>0?`rgba(18,26,38,${(dark*.28).toFixed(2)})`:'none';}
-function wxClouds(){let seed=777;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const E=WX.E,n=Math.round(E.cover*80);const cl=[];
- const low=E.thunder?210:E.rain>0?250:320;
- for(let i=0;i<n;i++){const cx=(rnd()-.5)*7000,cy=(rnd()-.5)*6000,z=low+rnd()*130,k=3+Math.floor(rnd()*4),big=E.cover>.8?1.35:1;
-  for(let j=0;j<k;j++)cl.push({x:cx+(rnd()-.5)*260*big,y:cy+(rnd()-.5)*180*big,z:z+(rnd()-.5)*40,s:(170+rnd()*190)*big,a:.55+rnd()*.4,sh:rnd()})}
+// 雲量分布圖（可無縫拼接的雜訊）：雲朵位置與地面雲影都由這張圖決定
+const CF={N:192,W:7000,f:null,ver:0,cv:null,cvKey:''};
+function wxField(){const N=CF.N,E=WX.E;let seed=4242;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const oct=[[6,.5],[12,.26],[24,.15],[48,.09]];const f=new Float32Array(N*N);
+ for(const[g,wt]of oct){const v=new Float32Array(g*g);for(let k=0;k<g*g;k++)v[k]=rnd();
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i/N*g,y=j/N*g,x0=Math.floor(x),y0=Math.floor(y),fx=x-x0,fy=y-y0,sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy);
+   const a=v[(y0%g)*g+x0%g],b=v[(y0%g)*g+(x0+1)%g],c=v[((y0+1)%g)*g+x0%g],d=v[((y0+1)%g)*g+(x0+1)%g];
+   f[j*N+i]+=wt*((a*(1-sx)+b*sx)*(1-sy)+(c*(1-sx)+d*sx)*sy)}}
+ const srt=Array.from(f).sort((a,b)=>a-b);const cov=Math.min(.98,Math.max(0,E.cover));const th=srt[Math.min(N*N-1,Math.floor((1-cov)*N*N))]||1;
+ const soft=.07;for(let k=0;k<N*N;k++){const t=Math.max(0,Math.min(1,(f[k]-th+soft*.3)/soft));f[k]=cov<.02?0:t*t*(3-2*t)}
+ CF.f=f;CF.ver++}
+function cfAt(u,v){const N=CF.N,f=CF.f;if(!f)return 0;u=((u%1)+1)%1;v=((v%1)+1)%1;const x=u*N,y=v*N,i0=Math.floor(x)%N,j0=Math.floor(y)%N,i1=(i0+1)%N,j1=(j0+1)%N,fx=x-Math.floor(x),fy=y-Math.floor(y);
+ return (f[j0*N+i0]*(1-fx)+f[j0*N+i1]*fx)*(1-fy)+(f[j1*N+i0]*(1-fx)+f[j1*N+i1]*fx)*fy}
+function wxClouds(){wxField();let seed=777;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const E=WX.E,W=CF.W;const cl=[];
+ const low=E.thunder?210:E.rain>0?250:320,G=17;
+ for(let gj=0;gj<G;gj++)for(let gi=0;gi<G;gi++){const u=(gi+.5)/G,v=(gj+.5)/G,d=cfAt(u,v);if(d<.3||rnd()>d*.95)continue;
+  const cx=(u-.5)*W+(rnd()-.5)*120,cy=(.5-v)*W+(rnd()-.5)*120,z=low+rnd()*110,k=2+Math.round(d*3);
+  for(let q=0;q<k;q++)cl.push({x:cx+(rnd()-.5)*220,y:cy+(rnd()-.5)*170,z:z+(rnd()-.5)*40,s:(150+rnd()*170)*(.8+.5*d),a:.5+rnd()*.4,sh:rnd()})}
  WX.clouds=cl}
+function cloudShadowTex(str,dk){const key=CF.ver+'|'+str.toFixed(2)+'|'+dk;if(CF.cv&&CF.cvKey===key)return CF.cv;CF.cvKey=key;
+ const N=CF.N,c=CF.cv||document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),im=g.createImageData(N,N),p=im.data,col=dk?[0,0,6]:[18,26,44];
+ for(let k=0;k<N*N;k++){p[k*4]=col[0];p[k*4+1]=col[1];p[k*4+2]=col[2];p[k*4+3]=Math.round(CF.f[k]*str*255)}
+ g.putImageData(im,0,0);CF.cv=c;CF.tv=(CF.tv||0)+1;return c}
 let CLOUDTEX=null;function cloudTex(){if(CLOUDTEX)return CLOUDTEX;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');let sd=3;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
  for(let i=0;i<14;i++){const x=128+(r()-.5)*120,y=140+(r()-.5)*60-(i<5?20:0),rad=40+r()*45;const gr=g.createRadialGradient(x,y,0,x,y,rad);gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(.6,'rgba(255,255,255,.28)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,rad,0,7);g.fill()}
  return CLOUDTEX=c}
 const WXC={lon:121.452,lat:25.006};
-function weatherLayers(t){if(!WXON())return[];const E=WX.E;const K=Math.cos(25*Math.PI/180)*111320,KY2=110574;const out=[];const dk=isDark();
+function weatherLayers(t){if(SKY.keyI!=null&&SKY.n<.5)KEY.intensity=SKY.keyI;if(!WXON())return[];const E=WX.E;const K=Math.cos(25*Math.PI/180)*111320,KY2=110574;const out=[];const dk=isDark();
  let zoom=15;try{zoom=deckgl.getViewports()[0].zoom}catch(e){}
  const fade=Math.max(.15,Math.min(1,(18.2-zoom)/2.2));
  if(WX.clouds.length){const ang=(E.wdir+180)*Math.PI/180,sp=Math.max(1.5,E.wspd/3.6)*5,vx=Math.sin(ang)*sp,vy=Math.cos(ang)*sp;
   let flash=0;if(WX.bolt){const a=t-WX.bolt.t;flash=a<.4?(a<.07||(a>.12&&a<.18)||(a>.25&&a<.4)?1:.3):0}
   const base=dk?[150,158,172]:[250,251,253],stm=dk?[60,64,74]:[92,98,110];const col=base.map((v,i)=>Math.round(v*(1-E.dark)+stm[i]*E.dark+flash*(255-(v*(1-E.dark)+stm[i]*E.dark))*.8));
-  const W=7000,H=6000;const data=WX.clouds.map(c=>{let x=((c.x+vx*t)%W+W*1.5)%W-W/2,y=((c.y+vy*t)%H+H*1.5)%H-H/2;return{p:[WXC.lon+x/K,WXC.lat+y/KY2,c.z],s:c.s,a:c.a,sh:c.sh}});
+  const W=CF.W,H=CF.W;const data=WX.clouds.map(c=>{let x=((c.x+vx*t)%W+W*1.5)%W-W/2,y=((c.y+vy*t)%H+H*1.5)%H-H/2;return{p:[WXC.lon+x/K,WXC.lat+y/KY2,c.z],s:c.s,a:c.a,sh:c.sh}});
   out.push(new deck.IconLayer({id:'wxcloud',data,iconAtlas:cloudTex(),iconMapping:{c:{x:0,y:0,width:256,height:256,mask:true}},getIcon:()=>'c',getPosition:d=>d.p,sizeUnits:'meters',getSize:d=>d.s,billboard:true,getColor:d=>[...col.map(v=>Math.round(v*(0.92+d.sh*.08))),Math.round(255*d.a*fade*(.42+E.cover*.26))],parameters:{depthMask:false},updateTriggers:{getColor:[t]}}));
-  const day=(()=>{const h=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Taipei'})).getHours();return WX.live&&WX.mode==='live'?WX.live.isDay:(h>=6&&h<18)})();
-  if(day&&!dk)out.push(new deck.ScatterplotLayer({id:'wxshade',data:data.filter((_,i)=>i%2===0),getPosition:d=>[d.p[0],d.p[1],.4],getRadius:d=>d.s*.42,radiusUnits:'meters',getFillColor:[20,30,45,Math.round(26*E.cover)],parameters:{depthMask:false}}))}
+  // 地面雲影：雲量分布圖貼在地面，依太陽方位偏移，隨風飄移
+  const sun=SKY.sun||{az:180,alt:45,up:1};const str=(SKY.n>.5||NEU)?0:sun.up*(.30+.35*Math.min(1,E.rain*1.5))*(E.cover>.9?.55:1);
+  if(str>.01&&CF.f){const tex=cloudShadowTex(str,dk);const r=Math.PI/180,L=Math.min(1500,320/Math.tan(Math.max(8,sun.alt)*r));
+   const sdx=-Math.sin(sun.az*r)*L,sdy=-Math.cos(sun.az*r)*L;const ox=((vx*t)%W+W)%W+sdx,oy=((vy*t)%W+W)%W+sdy;
+   for(const tx of[ox-W,ox])for(const ty of[oy-W,oy]){const x0=tx-W/2,x1=tx+W/2,y0=ty-W/2,y1=ty+W/2;
+    out.push(new deck.BitmapLayer({id:'wxcshadow'+Math.round(tx<ox?0:1)+Math.round(ty<oy?0:1),image:tex,bounds:[[WXC.lon+x0/K,WXC.lat+y0/KY2,.35],[WXC.lon+x0/K,WXC.lat+y1/KY2,.35],[WXC.lon+x1/K,WXC.lat+y1/KY2,.35],[WXC.lon+x1/K,WXC.lat+y0/KY2,.35]],parameters:{depthMask:false},updateTriggers:{image:CF.tv}}))}
+   // 陰晴交替：畫面中央被雲影覆蓋時，陽光一起減弱
+   let cv=null;try{const vp=deckgl.getViewports()[0];cv=[vp.longitude,vp.latitude]}catch(e){}
+   if(cv&&SKY.keyI!=null){const px=(cv[0]-WXC.lon)*K,py=(cv[1]-WXC.lat)*KY2;const u=(px-vx*t-sdx)/W+.5,v=.5-(py-vy*t-sdy)/W;const d=cfAt(u,v);
+    SKY.dim=(SKY.dim||0)+(d*str*1.1-(SKY.dim||0))*.08;KEY.intensity=SKY.keyI*(1-Math.min(.6,SKY.dim))}}
+  else if(SKY.keyI!=null&&SKY.n<.5)KEY.intensity=SKY.keyI}
  if(E.thunder){if(!WX.next)WX.next=t+3+Math.random()*6;
   if(t>=WX.next){const tg=(D.lmk||[]).filter(d=>d.z>100);let tx,ty,tz;if(tg.length&&Math.random()<.55){const g=tg[Math.floor(Math.random()*tg.length)];[tx,ty]=g.c;tz=g.z-6}else{tx=WXC.lon+(Math.random()-.5)*4000/K;ty=WXC.lat+(Math.random()-.5)*3500/KY2;tz=0}
    const top=230;const pts=[];let x=tx+(Math.random()-.5)*300/K,y=ty+(Math.random()-.5)*300/KY2;const N=16;const br=[];
@@ -675,6 +702,7 @@ function skyUpdate(){const now=skyTime(),M=SKY.mode;const sp=AST.sun(now,SKY.LAT
  AMB.intensity=day*(.9+.35*cl01(salt/30))+n*(.5+.55*m);
  if(n<.5){KEY.color=sunCol;KEY.intensity=sunUp*(1.25+.55*cl01(salt/40));KEY.direction=norm(sdir)}
  else{KEY.color=[190,205,240];KEY.intensity=n*(.15+.9*m);KEY.direction=norm(mdir)}
+ SKY.sun={az:saz,alt:salt,up:sunUp*(1-gold*.5)};if(n<.5)SKY.keyI=KEY.intensity;
  SHADOW_ON=shadowOn;
  LFX.shadowColor=[.07,.1,.18,shadowOn?(isDark()?.55:.42):0];
  if(deckgl)deckgl.redraw(true);
