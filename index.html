@@ -831,6 +831,15 @@ function golfPrep(){if(GOLF)return GOLF;if(!D||!D.golf)return null;const g=D.gol
  const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(235,240,238,.05)';x.fillRect(0,0,64,64);x.strokeStyle='rgba(250,252,250,.55)';x.lineWidth=1;
  for(let i=0;i<=64;i+=8){x.beginPath();x.moveTo(i,0);x.lineTo(i,64);x.stroke();x.beginPath();x.moveTo(0,i);x.lineTo(64,i);x.stroke()}
  GOLF={net:mk(g.nets),fence:mk(g.fence),tex:c,o:[g.o[0],g.o[1],0]};return GOLF}
+
+let GOLFBEAM=null;
+function golfBeamTex(){if(GOLFBEAM)return GOLFBEAM;const W=256,H=640,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.globalCompositeOperation='lighter';x.filter='blur(9px)';
+ for(const f of D.golf.beam.lx){const cx=f*W;x.save();x.translate(cx,0);x.scale(1,4.6);const g=x.createRadialGradient(0,0,0,0,0,H/4.6);
+  g.addColorStop(0,'rgba(255,240,200,.55)');g.addColorStop(.25,'rgba(255,236,190,.30)');g.addColorStop(.6,'rgba(255,232,180,.12)');g.addColorStop(1,'rgba(255,230,170,0)');
+  x.fillStyle=g;x.beginPath();x.moveTo(0,0);x.lineTo(-H/4.6*.55,H/4.6);x.lineTo(H/4.6*.55,H/4.6);x.closePath();x.fill();x.restore()}
+ // 整體由打擊棚往底端漸弱
+ x.filter='none';x.globalCompositeOperation='destination-in';const v=x.createLinearGradient(0,0,0,H);v.addColorStop(0,'rgba(0,0,0,1)');v.addColorStop(.6,'rgba(0,0,0,.6)');v.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=v;x.fillRect(0,0,W,H);
+ GOLFBEAM=c;return c}
 function golfLayers(){if(!S.bi)return[];const G=golfPrep();if(!G)return[];const g=D.golf,dk=isDark(),night=SKY&&SKY.n>.5;
  const cs=deck.COORDINATE_SYSTEM.METER_OFFSETS,O=G.o,tp={depthMask:false};
  const L=[new deck.SolidPolygonLayer({id:'golfb',data:g.boxes,coordinateSystem:cs,coordinateOrigin:O,extruded:true,pickable:true,getPolygon:d=>d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,
@@ -840,8 +849,9 @@ function golfLayers(){if(!S.bi)return[];const G=golfPrep();if(!G)return[];const 
   new deck.SimpleMeshLayer({id:'golffence',data:[0],mesh:G.fence,coordinateSystem:cs,coordinateOrigin:O,getPosition:[0,0,0],getColor:dk?[20,70,50,150]:[34,122,84,170],material:{ambient:.9,diffuse:.1},parameters:tp,updateTriggers:{getColor:dk}}),
   new deck.SimpleMeshLayer({id:'golfnet',data:[0],mesh:G.net,texture:G.tex,coordinateSystem:cs,coordinateOrigin:O,getPosition:[0,0,0],getColor:[255,255,255],opacity:dk?.45:.6,material:{ambient:.95,diffuse:.1},parameters:tp}),
   new deck.TextLayer({id:'golflab',data:[0],coordinateSystem:cs,coordinateOrigin:O,getPosition:[g.label[0],g.label[1],52],getText:()=>'遠東高爾夫練習場',characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:13,getColor:dk?[230,234,238,255]:[40,44,48,255],outlineWidth:3,outlineColor:dk?[21,25,30,255]:[255,255,255,255],fontSettings:{sdf:true},billboard:true,updateTriggers:{getColor:dk,outlineColor:dk}})];
- if(night)L.push(new deck.ScatterplotLayer({id:'golflamp',data:g.lamps,coordinateSystem:cs,coordinateOrigin:O,getPosition:d=>d,getRadius:3.5,radiusUnits:'meters',radiusMinPixels:3,getFillColor:[255,246,214,230],parameters:{depthMask:false}}),
-  new deck.ScatterplotLayer({id:'golfglow',data:g.lamps,coordinateSystem:cs,coordinateOrigin:O,getPosition:d=>[d[0],d[1],1],getRadius:34,radiusUnits:'meters',getFillColor:[255,236,180,42],parameters:{depthMask:false}}));
+ if(night&&g.beam){const b=g.beam;
+  L.push(new deck.BitmapLayer({id:'golfbeam',image:golfBeamTex(),coordinateSystem:cs,coordinateOrigin:O,bounds:[[b.bl[0],b.bl[1],.32],[b.tl[0],b.tl[1],.32],[b.tr[0],b.tr[1],.32],[b.br[0],b.br[1],.32]],parameters:{depthMask:false,blendFunc:[770,1],blendEquation:32774}}),
+   new deck.ScatterplotLayer({id:'golflamp',data:g.lamps,coordinateSystem:cs,coordinateOrigin:O,getPosition:d=>d,getRadius:1.2,radiusUnits:'meters',radiusMinPixels:2.5,getFillColor:[255,248,224,255],parameters:{depthMask:false}}))}
  return L}
 function osmTileLayer(){const dk=isDark();
  return new deck.TileLayer({id:'osmt',data:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',minZoom:0,maxZoom:19,tileSize:256,maxRequests:8,
