@@ -48,6 +48,7 @@ button,input,select{font:inherit;color:inherit}
 #splash{position:fixed;inset:0;z-index:100;background:#d02a18;display:flex;align-items:center;justify-content:center;transition:opacity .5s ease}
 #splash img{width:100%;height:100%;object-fit:contain}#splash.out{opacity:0;pointer-events:none}
 .rtchips{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 2px}.rtchips span{font-size:12px;font-weight:700;padding:2px 7px;border-radius:6px;background:light-dark(#e6f2ea,#1f3a2a);color:light-dark(#1d6b3a,#8fdcaa)}
+#gohs{background:#d02a18!important;color:#fff!important;border-color:#d02a18!important;font-weight:800}
 </style>
 </head>
 <body>
@@ -1018,6 +1019,8 @@ if(window.APP){
  const nav=$('nav'),home=nav&&nav.querySelector('[data-a="home"]');
  if(home){const b=document.createElement('button');b.id='locb';b.className='wide';b.type='button';b.setAttribute('aria-label','定位我的位置');b.textContent='◎ 定位';home.before(b);
   b.addEventListener('click',()=>{if(!GEO.on)geoStart();else if(!GEO.follow){GEO.follow=true;geoBtn();if(GEO.pos)geoCenter()}else geoStop()})}
+ if(home){const g=document.createElement('button');g.id='gohs';g.className='wide';g.type='button';g.textContent='導航到匯升宝蒔';$('locb').before(g);
+  g.addEventListener('click',()=>{const p=D&&D.projects.find(x=>x.name==='匯升宝蒔');if(!p)return;navStart([p.c[0],p.c[1]],'匯升宝蒔')})}
  const _info=info;info=function(){if(sel&&String(sel).startsWith('stop:'))stopCard();else _info();appNav()};
  $('nvx').addEventListener('click',navStop);
  $('nvpt').addEventListener('click',()=>{if(!NAV.to)return;const o=GEO.pos?`&origin=${GEO.pos[1].toFixed(6)},${GEO.pos[0].toFixed(6)}`:'';window.open(`https://www.google.com/maps/dir/?api=1${o}&destination=${NAV.to[1].toFixed(6)},${NAV.to[0].toFixed(6)}&travelmode=transit`,'_blank','noopener')});
