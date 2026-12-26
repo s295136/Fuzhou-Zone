@@ -214,12 +214,16 @@ button,input,select{font:inherit;color:inherit}
 #basis li{margin:0 0 10px}
 #basis .src{font-size:14px;color:var(--mute)}
 
-/* ── 懸浮半透明面板（毛玻璃＋微光邊框）── */
-:root{--glass:light-dark(rgba(255,253,248,.62),rgba(22,28,36,.58));--glow:light-dark(rgba(120,170,255,.55),rgba(110,180,255,.55));--glowS:light-dark(rgba(120,170,255,.28),rgba(90,170,255,.32))}
-#side,#wxp,#hint,#nav button{background:var(--glass)!important;-webkit-backdrop-filter:blur(14px) saturate(1.35);backdrop-filter:blur(14px) saturate(1.35);
- border:1px solid var(--glow)!important;box-shadow:0 0 0 1px rgba(255,255,255,.06) inset,0 0 14px var(--glowS),0 10px 32px rgba(0,0,0,.28)!important}
-#side,#wxp{transition:box-shadow .3s ease}
-#side:hover,#wxp:hover{box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 0 22px var(--glow),0 12px 36px rgba(0,0,0,.32)!important}
+/* ── 懸浮半透明面板（毛玻璃、四角 R 角、藍光暈染、字級隨螢幕縮放）── */
+:root{--glass:light-dark(rgba(255,253,248,.62),rgba(22,28,36,.58));--glowL:light-dark(rgba(90,160,255,.75),rgba(110,180,255,.7));--glowA:light-dark(rgba(80,150,255,.38),rgba(80,160,255,.42));--glowB:light-dark(rgba(80,150,255,.16),rgba(70,150,255,.2));--pz:1}
+#side,#wxp,#hint,#nav button{background:var(--glass)!important;-webkit-backdrop-filter:blur(14px) saturate(1.35);backdrop-filter:blur(14px) saturate(1.35);border:1px solid var(--glowL)!important;
+ box-shadow:0 0 0 1px rgba(255,255,255,.07) inset,0 0 12px var(--glowA),0 0 34px var(--glowB),0 10px 30px rgba(0,0,0,.22)!important}
+#side,#wxp{border-radius:18px!important;overflow:hidden;transition:box-shadow .3s ease}
+#wxp{overflow:auto}
+#hint{border-radius:12px!important}
+#side:hover,#wxp:hover{box-shadow:0 0 0 1px rgba(255,255,255,.09) inset,0 0 16px var(--glowL),0 0 44px var(--glowA),0 12px 34px rgba(0,0,0,.26)!important}
+#side small,#wxp small,#tset .tq button{font-size:12px}
+@media(min-width:821px){#side,#wxp{zoom:var(--pz)}#side{top:calc(12px / var(--pz))!important;bottom:calc(12px / var(--pz))!important;left:calc(12px / var(--pz))!important}#wxp{top:calc(12px / var(--pz))!important;right:calc(12px / var(--pz))!important}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#side,#wxp,#hint,#nav button{background:var(--panel)!important}}
 </style>
 <section class="wrap" id="basis">
@@ -919,6 +923,12 @@ deckgl=new deck.Deck({parent:$('map'),
   return{text:(p.n||p.z)+(c&&!c.pub&&!c.exist?`\n${c.floors} 層・容積率 ${fmt(c.far)}%`:''),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}}},
  onClick:({object,layer})=>{if(object&&layer.id==='prj'){sel='prj:'+object.pr.name;info();render();return}const p=object?(layer.id==='vol'?object.p:layer.id==='ground'?object:null):null;sel=p?p.id:null;info();render()}
 });
+
+// 面板字級隨螢幕縮放（最小字 12px × 0.84 ≈ 10px）
+(function(){const f=()=>{const z=Math.max(.84,Math.min(1.25,Math.min(innerWidth/1500,innerHeight/900)));document.documentElement.style.setProperty('--pz',z.toFixed(3));
+ requestAnimationFrame(()=>{const w=document.getElementById('wxp'),n=document.getElementById('nav');if(!w||!n)return;if(innerWidth<=820){w.style.removeProperty('max-height');return}
+  const top=w.getBoundingClientRect().top,lim=n.getBoundingClientRect().top-14;w.style.setProperty('max-height',Math.max(140,(lim-top)/z)+'px','important')})};
+ f();addEventListener('resize',f);addEventListener('load',()=>setTimeout(f,300))})();
 async function get(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
 Promise.all([get('fuzhou.json'),get('osm.json')]).then(([d,o])=>{D=d;OSM=o;$('load').remove();legend();update()}).catch(e=>{$('load').textContent='圖資載入失敗：'+e.message});
 }
