@@ -556,6 +556,42 @@ function sigLayers(t){if(!D||!D.sig)return[];const dk=isDark(),pts=[];const CYC=
   g.c.forEach((c,i)=>{const on=(i===0&&st===0)||(i===1&&st===1)||(i===2&&st===2);pts.push({c:[c[0],c[1],g.z],col:on?[...cols[i],255]:[40,40,40,200],on})})}
  return[new deck.ScatterplotLayer({id:'sigglow',data:pts.filter(d=>d.on),getPosition:d=>d.c,getRadius:.9,radiusUnits:'meters',radiusMinPixels:2,getFillColor:d=>[...d.col.slice(0,3),dk?130:70],parameters:{depthMask:false}}),
   new deck.ScatterplotLayer({id:'siglamp',data:pts,getPosition:d=>d.c,getRadius:.2,radiusUnits:'meters',radiusMinPixels:1,getFillColor:d=>d.col})]}
+
+// ── 行人（男、女、上班族、老人、幼稚園小孩＋老師）與電動機車騎士：沿人行道走動，號誌路口等綠燈 ──
+let PED=null;const PKX=111320*Math.cos(25*Math.PI/180),PKY=110574;
+function pedPrep(){if(PED)return PED;if(!D||!D.ped)return null;
+ const R=D.ped.r.map(r=>{const p=r.p,c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+Math.hypot((p[i][0]-p[i-1][0])*PKX,(p[i][1]-p[i-1][1])*PKY));return{p,c,L:c[c.length-1],x:r.x||[],loop:r.loop}});
+ const W=D.ped.w.map(w=>({...w,R:R[w.r],cur:w.s,lt:null}));PED={R,W};return PED}
+function pedAt(r,s){const c=r.c,p=r.p;let lo=0,hi=c.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<=s)lo=m;else hi=m}const f=(s-c[lo])/(c[hi]-c[lo]||1),a=p[lo],b=p[hi];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,(b[0]-a[0])*PKX,(b[1]-a[1])*PKY]}
+function pedLayers(t){const P=pedPrep();if(!P||!(Z>=16.2))return[];const v=VS||{};const cx=v.longitude,cy=v.latitude,rad=t>0?(Z>=18?260:Z>=17?420:650):1e9;
+ const out=[];let n=0;
+ for(const w of P.W){const r=w.R;
+  // 推進（號誌路口：行人於車道紅燈時才通過）
+  if(t>0){const dt=w.lt==null?0:Math.min(Math.max(t-w.lt,0),.5);w.lt=t;let ns=w.cur+w.v*dt;
+   if(w.k!=='r')for(const x of r.x){if(x[2]<0)continue;const a=x[0]-.6;if(w.cur<=a&&ns>a){const u=((t/60+x[2])%1+1)%1;if(!(u>=.52&&u<.95)){ns=a;break}}}
+   if(ns>=r.L)ns=r.loop?ns-r.L:(ns-r.L)%r.L;w.cur=ns}
+  const q=pedAt(r,w.cur);if(cx!=null&&Math.hypot((q[0]-cx)*PKX,(q[1]-cy)*PKY)>rad)continue;if(++n>420)break;
+  const l=Math.hypot(q[2],q[3])||1,ux=q[2]/l,uy=q[3]/l,nx=-uy,ny=ux;const o=w.o||0,bx=q[0]+nx*o/PKX,by=q[1]+ny*o/PKY;
+  const B=(u0,u1,w0,w1,z,h,c)=>out.push({p:[[bx+(ux*u0+nx*w0)/PKX,by+(uy*u0+ny*w0)/PKY],[bx+(ux*u1+nx*w0)/PKX,by+(uy*u1+ny*w0)/PKY],[bx+(ux*u1+nx*w1)/PKX,by+(uy*u1+ny*w1)/PKY],[bx+(ux*u0+nx*w1)/PKX,by+(uy*u0+ny*w1)/PKY]],z,h,c});
+  if(w.k==='r'){const c=w.c,st=w.st||0;   // 電動機車＋騎士
+   if(st===2){B(-.55,.35,-.32,.32,.18,.5,c);B(.55,.72,-.3,.3,.22,.78,c)}else if(st===1){B(-.95,.9,-.28,.28,.14,.5,c);B(.6,.85,-.3,.3,.3,.55,c)}else{B(-.88,.88,-.3,.3,.14,.58,c)}
+   if(st===3)B(-.95,-.45,-.24,.24,.86,.44,[200,40,40]);
+   B(-.4,.05,-.2,.2,.72,.62,w.pc||[40,44,60]);B(-.25,.05,-.21,.21,1.0,.55,[60,70,90]);B(.05,.4,-.25,-.15,1.08,.12,[60,70,90]);B(.05,.4,.15,.25,1.08,.12,[60,70,90]);B(-.24,.06,-.15,.15,1.52,.3,w.hc);continue}
+  const S=w.k==='c'?.6:w.k==='e'?.9:1,mv=t>0?1:0,ph=w.cur*(w.k==='c'?4.4:2.6),sw=mv*Math.sin(ph)*(w.k==='e'?.1:.2)*S,lean=w.k==='e'?.06:0;
+  const sk=[236,200,170],shirt=w.c,pants=w.pc,hair=w.hc;
+  // 腿
+  B(sw-.07*S,sw+.07*S,.03*S,.16*S,0,.8*S,pants);B(-sw-.07*S,-sw+.07*S,-.16*S,-.03*S,0,.8*S,pants);
+  if(w.k==='f'&&w.sk)B(-.15*S,.15*S,-.2*S,.2*S,.42*S,.4*S,shirt.map(v=>Math.round(v*.8)));
+  // 軀幹、手臂
+  B(-.11*S+lean,.11*S+lean,-.19*S,.19*S,.8*S,.55*S,shirt);
+  B(-sw*.8-.05*S,-sw*.8+.05*S,.19*S,.27*S,.88*S,.46*S,shirt);B(sw*.8-.05*S,sw*.8+.05*S,-.27*S,-.19*S,.88*S,.46*S,shirt);
+  // 頭、頭髮
+  const hu=lean*1.6;B(-.1*S+hu,.1*S+hu,-.1*S,.1*S,1.35*S,.24*S,sk);B(-.11*S+hu,.1*S+hu,-.11*S,.11*S,1.56*S,.07*S,hair);
+  if(w.k==='f'||w.k==='t')B(-.14*S+hu,-.06*S+hu,-.11*S,.11*S,1.18*S,.42*S,hair);
+  if(w.k==='o'){B(.11*S,.13*S,-.05*S,.05*S,1.12*S,.2*S,[245,245,245]);B(-.14,.14,.27,.33,.32,.3,[80,52,36])}
+  if(w.k==='e'&&w.cane)B(.24,.28,.24,.28,0,.85,[110,80,50]);
+  if(w.k==='c')B(-.13*S,.17*S,-.13*S,.13*S,1.6*S,.08*S,[250,210,40])}
+ return[new deck.SolidPolygonLayer({id:'peds',data:out,extruded:true,getPolygon:d=>d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,getFillColor:d=>d.c,material:{ambient:.65,diffuse:.5,shininess:20}})]}
 function carLayers(t){const C=carPrep();if(!C)return[];const dk=isDark();const {K,KY2}=C;const body=[],lights=[];
  for(const ln of C.lanes){for(const car of ln.cars){const s=((car.s0+ln.v*t+(ln.jam?9*Math.sin(t*.35+ln.ph-car.s0/140):0))%ln.L+ln.L)%ln.L;const q=carAt(ln,s);if(q[2]<0.5&&!ln.g)continue;
    let dx=q[3]*K,dy=q[4]*KY2;const l=Math.hypot(dx,dy)||1;const ux=dx/l,uy=dy/l,nx=uy,ny=-ux;
@@ -864,9 +900,9 @@ function draw(){
  wxOverlay();
  const wxOn=WXON()&&(WX.E.cover>.02||WX.E.thunder);
  const on=(S.anim||wxOn)&&D;
- const TL=t=>[...(S.anim?[...(S.lrt?trainLayers(t):[]),...blueTrains(t),...carLayers(t),...sigLayers(t),...riverGlints(t)]:[...carLayers(0),...sigLayers(0)]),...weatherLayers(t)];
- if(!on){deckgl.setProps({layers:D?[...BASE,...carLayers(0),...sigLayers(0)]:BASE});return}
- if(still.matches){deckgl.setProps({layers:[...BASE,...(S.lrt?trainLayers(LEGS[1].t0-1):[]),...blueTrains(30),...carLayers(0),...sigLayers(0),...weatherLayers(0)]});return}
+ const TL=t=>[...(S.anim?[...(S.lrt?trainLayers(t):[]),...blueTrains(t),...carLayers(t),...pedLayers(t),...sigLayers(t),...riverGlints(t)]:[...carLayers(0),...pedLayers(0),...sigLayers(0)]),...weatherLayers(t)];
+ if(!on){deckgl.setProps({layers:D?[...BASE,...carLayers(0),...pedLayers(0),...sigLayers(0)]:BASE});return}
+ if(still.matches){deckgl.setProps({layers:[...BASE,...(S.lrt?trainLayers(LEGS[1].t0-1):[]),...blueTrains(30),...carLayers(0),...pedLayers(0),...sigLayers(0),...weatherLayers(0)]});return}
  const tick=now=>{deckgl.setProps({layers:[...BASE,...TL((now-t0)/1000)]});raf=requestAnimationFrame(tick)};
  raf=requestAnimationFrame(tick)}
 still.addEventListener('change',draw);
@@ -926,7 +962,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&sel){sel=null;info();render(
 new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);setTimeout(skyUpdate,0);
 deckgl=new deck.Deck({parent:$('map'),
- initialViewState:(IVS0={longitude:innerWidth<820?121.4475:121.4462,latitude:innerWidth<820?25.0032:25.0015,zoom:innerWidth<820?13.85:14.6,pitch:52,bearing:-18,maxPitch:75,minZoom:12,maxZoom:19}),
+ initialViewState:(IVS0={longitude:innerWidth<820?121.4475:121.4462,latitude:innerWidth<820?25.0032:25.0015,zoom:innerWidth<820?13.85:14.6,pitch:52,bearing:-18,maxPitch:75,minZoom:12,maxZoom:21.5}),
  controller:{touchRotate:true,inertia:300},views:new deck.MapView({repeat:false}),layerFilter:({layer,renderPass})=>renderPass!=='shadow'||(SHADOW_ON&&!SHPAUSE&&/^(obld|depot|vol|prj$)/.test(layer.id)),onViewStateChange:({viewState})=>{Z=viewState.zoom;VS=viewState;navSync();shMove()},
  effects:[LFX],
  getCursor:({isHovering,isDragging})=>isDragging?'grabbing':isHovering?'pointer':'grab',
