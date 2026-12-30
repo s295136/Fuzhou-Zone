@@ -547,7 +547,7 @@ function carPrep(){if(CARS||!D.t65)return CARS;const M=TFP[TF.mode];const K=Math
  const COLS=[[208,40,40],[24,24,26],[196,200,206],[112,118,126],[36,82,168],[236,190,30]];
  const lanes=[];for(const ch of [...D.t65,...(D.fzb||[])]){const p=ch.p,c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+Math.hypot((p[i][0]-p[i-1][0])*K,(p[i][1]-p[i-1][1])*KY2));const L=c[c.length-1];
   for(const off of(ch.lo||[-3.6,0,3.6])){const v=(M.vs[0]+rnd()*M.vs[1])*(ch.vf||1),cars=[];let s=rnd()*30;while(s<L){const col=rnd()<.6?[246,247,248]:COLS[Math.floor(rnd()*COLS.length)];const len=4.3+rnd()*.6;cars.push({s0:s,col,len});s+=TF.mode==='jam'?len+M.gap[0]-2+rnd()*M.gap[1]:M.gap[0]+rnd()*rnd()*M.gap[1]}
-   lanes.push({p,c,L,off,v,cars,ph:rnd()*6.28,jam:TF.mode==='jam',g:ch.g})}}
+   lanes.push({p,c,L,off,v,cars,ph:rnd()*6.28,jam:TF.mode==='jam',g:ch.g,st:ch.st||null})}}
  return CARS={lanes,K,KY2}}
 function carAt(ln,s){const c=ln.c,p=ln.p;let lo=0,hi=c.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<=s)lo=m;else hi=m}const f=(s-c[lo])/(c[hi]-c[lo]||1),a=p[lo],b=p[hi];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,b[0]-a[0],b[1]-a[1]]}
 function sigLayers(t){if(!D||!D.sig)return[];const dk=isDark(),pts=[];const CYC=60;
@@ -592,8 +592,21 @@ function pedLayers(t){const P=pedPrep();if(!P||!(Z>=16.2))return[];const v=VS||{
   if(w.k==='e'&&w.cane)B(.24,.28,.24,.28,0,.85,[110,80,50]);
   if(w.k==='c')B(-.13*S,.17*S,-.13*S,.13*S,1.6*S,.08*S,[250,210,40])}
  return[new deck.SolidPolygonLayer({id:'peds',data:out,extruded:true,getPolygon:d=>d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,getFillColor:d=>d.c,material:{ambient:.65,diffuse:.5,shininess:20}})]}
+// 紅綠燈連動：紅燈、黃燈時車輛在停止線前停下並排隊，綠燈才通行（與 sigLayers 同一週期）
+function sigState(ph,t){const u=((t/60+ph)%1+1)%1;return u<.45?2:u<.5?1:0}
+function carStep(ln,t){
+ if(ln.lt==null){ln.lt=t;for(const c of ln.cars)c.cur=c.s0;ln.cars.sort((a,b)=>a.cur-b.cur);return}
+ const dt=Math.min(Math.max(t-ln.lt,0),.5);ln.lt=t;if(!dt)return;
+ const cs=ln.cars,n=cs.length;
+ for(let i=n-1;i>=0;i--){const c=cs[i];let ns=c.cur+ln.v*dt;
+  for(const st of ln.st){const stop=st[0]-c.len/2-.5;if(c.cur<=stop+.05&&ns>stop){const sg=sigState(st[1],t);if(sg===0||(sg===1&&stop-c.cur>3)){ns=Math.max(c.cur,stop);break}}}
+  const f=i<n-1?cs[i+1]:null;if(f&&f.cur>c.cur){const lim=f.cur-(f.len+c.len)/2-1.6;if(ns>lim)ns=Math.max(c.cur,lim)}
+  c.cur=ns}
+ // 駛出車道終點的車回到起點，維持排序
+ let w=0;for(const c of cs)if(c.cur>=ln.L){c.cur-=ln.L;w++}
+ if(w)cs.sort((a,b)=>a.cur-b.cur)}
 function carLayers(t){const C=carPrep();if(!C)return[];const dk=isDark();const {K,KY2}=C;const body=[],lights=[];
- for(const ln of C.lanes){for(const car of ln.cars){const s=((car.s0+ln.v*t+(ln.jam?9*Math.sin(t*.35+ln.ph-car.s0/140):0))%ln.L+ln.L)%ln.L;const q=carAt(ln,s);if(q[2]<0.5&&!ln.g)continue;
+ for(const ln of C.lanes){if(ln.st)carStep(ln,t);for(const car of ln.cars){const s=ln.st?car.cur:((car.s0+ln.v*t+(ln.jam?9*Math.sin(t*.35+ln.ph-car.s0/140):0))%ln.L+ln.L)%ln.L;const q=carAt(ln,s);if(q[2]<0.5&&!ln.g)continue;
    let dx=q[3]*K,dy=q[4]*KY2;const l=Math.hypot(dx,dy)||1;const ux=dx/l,uy=dy/l,nx=uy,ny=-ux;
    const cx=q[0]+nx*ln.off/K,cy=q[1]+ny*ln.off/KY2;const P=(u,w)=>[cx+(ux*u+nx*w)/K,cy+(uy*u+ny*w)/KY2];const hl=car.len/2;
    body.push({p:[P(-hl,-.9),P(hl,-.9),P(hl,.9),P(-hl,.9)],z:q[2]+.28,h:.82,c:car.col});
