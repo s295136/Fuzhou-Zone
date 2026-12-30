@@ -594,8 +594,12 @@ function pedLayers(t){const P=pedPrep();if(!P||!(Z>=16.2))return[];const v=VS||{
   if(w.k==='c')B(-.13*S,.17*S,-.13*S,.13*S,1.6*S,.08*S,[250,210,40])}
  return[new deck.SolidPolygonLayer({id:'peds',data:out,extruded:true,getPolygon:d=>d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,getFillColor:d=>d.c,material:{ambient:.65,diffuse:.5,shininess:20}})]}
 // 紅綠燈連動：紅燈、黃燈時車輛在停止線前停下並排隊，綠燈才通行（與 sigLayers 同一週期）
-const SIG_G=20,SIG_Y=3,SIG_R=10,SIG_C=SIG_G+SIG_Y+SIG_R;   // 號誌秒數：綠 20、黃 3、紅 10
-function sigState(ph,t){const u=((t/SIG_C+ph)%1+1)%1*SIG_C;return u<SIG_G?2:u<SIG_G+SIG_Y?1:0}
+// 號誌時制（依《道路交通標誌標線號誌設置規則》第231、233條推算；速限≤50 黃燈3秒、全紅≥1秒、週期30–200秒）
+// 兩時相、週期65秒：主幹道 綠35 黃3 全紅2；支道 綠20 黃3 全紅2。ph：主幹道＝路口時差o，支道＝o+10
+const SIG_C=65,SIG_MG=35,SIG_Y=3,SIG_AR=2,SIG_NG=20;
+function sigState(ph,t){const minor=ph>=10,o=ph%10,u=((t/SIG_C+o)%1+1)%1*SIG_C;
+ if(!minor)return u<SIG_MG?2:u<SIG_MG+SIG_Y?1:0;
+ const s=SIG_MG+SIG_Y+SIG_AR;return u<s?0:u<s+SIG_NG?2:u<s+SIG_NG+SIG_Y?1:0}
 function carStep(ln,t){
  if(ln.lt==null){ln.lt=t;for(const c of ln.cars)c.cur=c.s0;ln.cars.sort((a,b)=>a.cur-b.cur);return}
  const dt=Math.min(Math.max(t-ln.lt,0),.5);ln.lt=t;if(!dt)return;
