@@ -551,7 +551,7 @@ function carPrep(){if(CARS||!D.t65)return CARS;const M=TFP[TF.mode];const K=Math
  return CARS={lanes,K,KY2}}
 function carAt(ln,s){const c=ln.c,p=ln.p;let lo=0,hi=c.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<=s)lo=m;else hi=m}const f=(s-c[lo])/(c[hi]-c[lo]||1),a=p[lo],b=p[hi];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,b[0]-a[0],b[1]-a[1]]}
 function sigLayers(t){if(!D||!D.sig)return[];const dk=isDark(),pts=[];const CYC=60;
- for(const g of D.sig){const u=((t/CYC+g.ph)%1+1)%1;const st=u<.45?2:u<.5?1:0;// 2 綠 1 黃 0 紅（三燈：紅、黃、綠）
+ for(const g of D.sig){const st=sigState(g.ph,t);// 2 綠 1 黃 0 紅（三燈：紅、黃、綠）
   const cols=[[255,40,30],[255,190,20],[40,220,110]];
   g.c.forEach((c,i)=>{const on=(i===0&&st===0)||(i===1&&st===1)||(i===2&&st===2);pts.push({c:[c[0],c[1],g.z],col:on?[...cols[i],255]:[40,40,40,200],on})})}
  return[new deck.ScatterplotLayer({id:'sigglow',data:pts.filter(d=>d.on),getPosition:d=>d.c,getRadius:.9,radiusUnits:'meters',radiusMinPixels:2,getFillColor:d=>[...d.col.slice(0,3),dk?130:70],parameters:{depthMask:false}}),
@@ -568,7 +568,8 @@ function pedLayers(t){const P=pedPrep();if(!P||!(Z>=16.2))return[];const v=VS||{
  for(const w of P.W){const r=w.R;
   // 推進（號誌路口：行人於車道紅燈時才通過）
   if(t>0){const dt=w.lt==null?0:Math.min(Math.max(t-w.lt,0),.5);w.lt=t;let ns=w.cur+w.v*dt;
-   if(w.k!=='r')for(const x of r.x){if(x[2]<0)continue;const a=x[0]-.6;if(w.cur<=a&&ns>a){const u=((t/60+x[2])%1+1)%1;if(!(u>=.52&&u<.95)){ns=a;break}}}
+   if(w.k!=='r')for(const x of r.x){if(x[2]<0)continue;const a=x[0]-.6;if(w.cur<=a&&ns>a){if(sigState(x[2],t)!==0){ns=a;break}}}
+   else if(r.st)for(const x of r.st){const a=x[0]-1.2;if(w.cur<=a+.05&&ns>a){if(sigState(x[1],t)!==2){ns=Math.max(w.cur,a);break}}}
    if(ns>=r.L)ns=r.loop?ns-r.L:(ns-r.L)%r.L;w.cur=ns}
   const q=pedAt(r,w.cur);if(cx!=null&&Math.hypot((q[0]-cx)*PKX,(q[1]-cy)*PKY)>rad)continue;if(++n>420)break;
   const l=Math.hypot(q[2],q[3])||1,ux=q[2]/l,uy=q[3]/l,nx=-uy,ny=ux;const o=w.o||0,bx=q[0]+nx*o/PKX,by=q[1]+ny*o/PKY;
@@ -593,13 +594,14 @@ function pedLayers(t){const P=pedPrep();if(!P||!(Z>=16.2))return[];const v=VS||{
   if(w.k==='c')B(-.13*S,.17*S,-.13*S,.13*S,1.6*S,.08*S,[250,210,40])}
  return[new deck.SolidPolygonLayer({id:'peds',data:out,extruded:true,getPolygon:d=>d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,getFillColor:d=>d.c,material:{ambient:.65,diffuse:.5,shininess:20}})]}
 // 紅綠燈連動：紅燈、黃燈時車輛在停止線前停下並排隊，綠燈才通行（與 sigLayers 同一週期）
-function sigState(ph,t){const u=((t/60+ph)%1+1)%1;return u<.45?2:u<.5?1:0}
+const SIG_G=20,SIG_Y=3,SIG_R=10,SIG_C=SIG_G+SIG_Y+SIG_R;   // 號誌秒數：綠 20、黃 3、紅 10
+function sigState(ph,t){const u=((t/SIG_C+ph)%1+1)%1*SIG_C;return u<SIG_G?2:u<SIG_G+SIG_Y?1:0}
 function carStep(ln,t){
  if(ln.lt==null){ln.lt=t;for(const c of ln.cars)c.cur=c.s0;ln.cars.sort((a,b)=>a.cur-b.cur);return}
  const dt=Math.min(Math.max(t-ln.lt,0),.5);ln.lt=t;if(!dt)return;
  const cs=ln.cars,n=cs.length;
  for(let i=n-1;i>=0;i--){const c=cs[i];let ns=c.cur+ln.v*dt;
-  for(const st of ln.st){const stop=st[0]-c.len/2-.5;if(c.cur<=stop+.05&&ns>stop){const sg=sigState(st[1],t);if(sg===0||(sg===1&&stop-c.cur>3)){ns=Math.max(c.cur,stop);break}}}
+  for(const st of ln.st){const stop=st[0]-c.len/2-.5;if(c.cur<=stop+.05&&ns>stop){const sg=sigState(st[1],t);if(sg!==2){ns=Math.max(c.cur,stop);break}}}
   const f=i<n-1?cs[i+1]:null;if(f&&f.cur>c.cur){const lim=f.cur-(f.len+c.len)/2-1.6;if(ns>lim)ns=Math.max(c.cur,lim)}
   c.cur=ns}
  // 駛出車道終點的車回到起點，維持排序
@@ -1005,7 +1007,7 @@ function shMove(){clearTimeout(SHT);if(!SHPAUSE){SHPAUSE=true;deckgl&&deckgl.red
  SHT=setTimeout(()=>{SHPAUSE=false;const n=shCenter(),o=SHC;
   if(OSM&&(!o||Math.hypot((n.x-o.x)*101.6,(n.y-o.y)*111.2)>o.r*.25||Math.abs(n.r-o.r)>.2)){SHC=n;render()}else deckgl&&deckgl.redraw(true)},250)}
 // 高架橋、鐵道、橋梁等薄板構造物不投影（避免橋面自我陰影閃爍）
-const STRUCT_G=new Set(['viad','tra','hsr','trench','fzb','hdb','hdbm']);   // hdb/hdbm：華東便道沿線街景（路面、標線、欄杆、號誌、機車）
+const STRUCT_G=new Set(['viad','tra','hsr','trench','fzb','hdb','hdbm','park']);   // hdb/hdbm：華東便道沿線街景（路面、標線、欄杆、號誌、機車）
 async function get(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
 Promise.all([get('fuzhou.json'),get('osm.json')]).then(([d,o])=>{D=d;OSM=o;$('load').remove();legend();update()}).catch(e=>{$('load').textContent='圖資載入失敗：'+e.message});
 }
