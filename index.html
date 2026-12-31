@@ -969,8 +969,8 @@ function osmTileLayer(){const dk=isDark();
   renderSubLayers:p=>{const b=p.tile.bbox;return new deck.BitmapLayer(p,{data:null,image:p.data,bounds:[[b.west,b.south,1.2],[b.west,b.north,1.2],[b.east,b.north,1.2],[b.east,b.south,1.2]],desaturate:dk?.6:.2,tintColor:dk?[115,125,145]:[255,255,255],parameters:{depthTest:true,depthMask:false}})},
   updateTriggers:{renderSubLayers:dk}})}
 function withOsm(L){const i=L.findIndex(l=>l&&l.id==='terrain');const T=osmTileLayer();if(i<0)return[T,...L];const M=L.slice();M.splice(i+1,0,T);return M}
-let HSBEAM=[],HSB=null,HSLBL_ON=false,BEAMS=1,BEAMD=0;const beamM=k=>{const z0=HSB?HSB.z0:0,U=HSB?HSB.UP:320;return BEAMD?[1,0,0,0,0,1,0,0,0,0,k,0,0,0,(z0+U)*(1-k),1]:[1,0,0,0,0,1,0,0,0,0,k,0,0,0,z0*(1-k),1]};const HSNEAR=()=>Z>=17.6;
-function hsTail(a){const dk=isDark(),bgc=dk?[17,21,26]:[243,241,234];const out=S.xbz&&HSBEAM.length?[...a,...(BEAMS>=1?HSBEAM:BEAMS<=.003?HSBEAM.filter(l=>!l.id.startsWith('hsbeam')):HSBEAM.map(l=>l.id.startsWith('hsbeam')?l.clone({getTransformMatrix:beamM(BEAMS),updateTriggers:{getTransformMatrix:BEAMS}}):l))]:a;if(!HSLBL_ON||!D)return out;return[...out,new deck.TextLayer({id:'prjl',data:D.projects.filter(d=>d.name==='匯升宝蒔'),getPosition:d=>{const p=prjTop(d);return[p[0],p[1],HSNEAR()?p[2]:p[2]+(S.xbz&&HSBEAM.length?330:0)]},getText:d=>d.name,getTextAnchor:'middle',getAlignmentBaseline:'bottom',characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:14,getColor:dk?[140,200,255]:[20,100,210],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},parameters:{depthTest:false},updateTriggers:{getPosition:[HSNEAR(),S.xbz],getColor:dk,outlineColor:dk}})]}
+let HSBEAM=[],HSB=null,HSLBL_ON=false,BEAMS=0,BEAMD=0,BEAMT=0,BEAMEND=0;const beamM=k=>{const z0=HSB?HSB.z0:0,U=HSB?HSB.UP:320;return BEAMD?[1,0,0,0,0,1,0,0,0,0,k,0,0,0,(z0+U)*(1-k),1]:[1,0,0,0,0,1,0,0,0,0,k,0,0,0,z0*(1-k),1]};const HSNEAR=()=>Z>=17.6;
+function hsTail(a){const dk=isDark(),bgc=dk?[17,21,26]:[243,241,234];const out=S.xbz&&HSBEAM.length?[...a,...(BEAMS>=1?HSBEAM:BEAMS<=.003?HSBEAM.filter(l=>!l.id.startsWith('hsbeam')&&l.id!=='hsflare'):HSBEAM.map(l=>l.id.startsWith('hsbeam')?l.clone({getTransformMatrix:beamM(BEAMS),updateTriggers:{getTransformMatrix:BEAMS}}):l))]:a;if(!HSLBL_ON||!D)return out;return[...out,new deck.TextLayer({id:'prjl',data:D.projects.filter(d=>d.name==='匯升宝蒔'),getPosition:d=>{const p=prjTop(d);return[p[0],p[1],HSNEAR()?p[2]:p[2]+(S.xbz&&HSBEAM.length&&BEAMS>.003?330:0)]},getText:d=>d.name,getTextAnchor:'middle',getAlignmentBaseline:'bottom',characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:14,getColor:dk?[140,200,255]:[20,100,210],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},parameters:{depthTest:false},updateTriggers:{getPosition:[HSNEAR(),S.xbz],getColor:dk,outlineColor:dk}})]}
 // ── 呼叫閃電：雲中閃爍 → 先導由高空下行 → 接上匯升宝蒔屋頂光束 → 回擊主閃＋光束由上而下灌亮 ──
 const CALL={req:null,bolt:null,aim:false,actx:null};
 const ZK=Math.cos(25*Math.PI/180)*111320,ZKY=110574;
@@ -1000,11 +1000,11 @@ function thunder(dist,dl=0){if(!$('zaps').checked)return;try{const A=CALL.actx||
 function callZap(q){if(!q)return;CALL.req=q;const p=q.p;let dist=600;try{const vp=deckgl.getViewports()[0];dist=Math.hypot((p[0]-vp.longitude)*ZK,(p[1]-vp.latitude)*ZKY)+Math.max(0,(20-vp.zoom))*180}catch(e){}CALL.dist=dist;draw()}
 function callLayers(t){
  if(CALL.req){const q=CALL.req,[x,y,z]=q.p;const cz=Math.max(400,z+110);const ic=mkCloudFlicker(x,y,cz);const T1=Math.max(ic.end+.08,q.hs?1.0:0),TL=.42,T2=T1+TL;
-  CALL.bolt={t,hs:!!q.hs,p:q.p,cz,ic,T1,T2,b:mkBolt(x,y,z,cz)};CALL.req=null;thunder(CALL.dist,T2)}
+  if(q.hs){clearTimeout(BEAMT);clearInterval(CALL.cd);zapLabel(0)}CALL.bolt={t,hs:!!q.hs,s0:BEAMS,p:q.p,cz,ic,T1,T2,b:mkBolt(x,y,z,cz)};CALL.req=null;thunder(CALL.dist,T2)}
  const fl=$('wxflash');if(!CALL.bolt)return[];const B=CALL.bolt,a=t-B.t,dk=isDark(),out=[];
  const END=B.T2+(B.hs?2.6:1.4);const RT=.8,ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
- if(B.hs){BEAMD=a>=B.T2?1:0;BEAMS=a<B.T2?1-ease(a/RT):a<B.T2+.3?0:Math.min(1,Math.pow((a-B.T2-.3)/1.6,1.15))}
- if(a>END){CALL.bolt=null;BEAMS=1;BEAMD=0;if(fl)fl.style.opacity=0;setTimeout(draw,0);return[]}
+ if(B.hs){BEAMD=a>=B.T2?1:0;BEAMS=a<B.T2?B.s0*(1-ease(a/RT)):a<B.T2+.3?0:Math.min(1,Math.pow((a-B.T2-.3)/1.6,1.15))}
+ if(a>END){CALL.bolt=null;BEAMS=1;BEAMD=0;if(B.hs)beamHold();if(fl)fl.style.opacity=0;setTimeout(draw,0);return[]}
  const PL=(id,data,col,w)=>new deck.PathLayer({id,data,getPath:d=>d,getColor:col,getWidth:w,widthUnits:'pixels',parameters:{depthTest:false,depthMask:false}});
  let fo=0;
  // 1 雲中閃爍
@@ -1029,6 +1029,14 @@ function callLayers(t){
   else if(u<1.4){const g=1-u/1.4;out.push(new deck.ScatterplotLayer({id:'callhit',data:[B.p],getPosition:d=>d,getRadius:6+u*40,radiusUnits:'meters',getFillColor:[200,210,255,Math.round(150*g)],stroked:false,parameters:{depthTest:false,depthMask:false}}))}}
  if(fl)fl.style.opacity=fo.toFixed(3);
  return out}
+// 光束：呼叫閃電後亮 60 秒，時間到沉回屋頂熄滅
+const BEAM_HOLD=60;
+function zapLabel(n){const b=$('zapb');if(b)b.textContent=n>0?`⚡ 呼叫閃電（光束 ${n} 秒）`:'⚡ 呼叫閃電'}
+function beamHold(){clearTimeout(BEAMT);clearInterval(CALL.cd);BEAMEND=performance.now()+BEAM_HOLD*1000;zapLabel(BEAM_HOLD);
+ CALL.cd=setInterval(()=>{const n=Math.ceil((BEAMEND-performance.now())/1000);if(n<=0){clearInterval(CALL.cd);zapLabel(0)}else zapLabel(n)},1000);
+ BEAMT=setTimeout(beamOff,BEAM_HOLD*1000)}
+function beamOff(){if(CALL.bolt||CALL.req)return;const t0=performance.now();BEAMD=0;const e=x=>x<0?0:x>1?1:x*x*(3-2*x);
+ const st=()=>{if(CALL.bolt||CALL.req)return;const k=(performance.now()-t0)/900;BEAMS=Math.max(0,1-e(k));draw();if(k<1)requestAnimationFrame(st);else{BEAMS=0;draw()}};st()}
 $('zapb').addEventListener('click',()=>callZap(zapTarget()));
 $('zapa').addEventListener('change',e=>{CALL.aim=e.target.checked;document.body.classList.toggle('zapaim',CALL.aim)});
 function draw(){
