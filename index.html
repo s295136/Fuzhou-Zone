@@ -1,7 +1,9 @@
 <!DOCTYPE html>
+<!-- © 2026 BO TING.Yi. All Rights Reserved. 版權所有，未經授權不得重製使用 -->
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<meta name="copyright" content="© 2026 BO TING.Yi. All Rights Reserved. 版權所有，未經授權不得重製使用">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>浮洲容積模擬</title>
 <meta name="claude:search" content="板橋浮洲地區都市計畫的 3D 容積量體模擬地圖，以 OpenStreetMap 道路、水系與現況建物為底圖，並標示規劃中的泰山板橋輕軌路線。依分區的建蔽率、容積率與各項容積獎勵，把每個街廓推算成立體建築量體，可用滑桿調整獎勵比例並點擊街廓查看樓層與推估戶數。類似都市計畫量體模型、容積試算器或 3D 分區地圖。">
@@ -17,6 +19,7 @@ button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#hint .cpr{opacity:.75;font-size:.92em}
 </style>
 </head>
 <body>
@@ -189,7 +192,7 @@ button,input,select{font:inherit;color:inherit}
  </div>
  <button id="wxbtn" aria-expanded="false" aria-controls="wxp">天氣・時間 ▾</button>
  <div id="info" hidden></div>
- <div id="hint"><span class="h" id="hintt">拖曳平移・右鍵或 Ctrl＋拖曳旋轉・點街廓看細節<br></span>底圖 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors<span id="owmcr" hidden>・雲圖 © <a href="https://opendata.cwa.gov.tw/" target="_blank" rel="noopener">中央氣象署</a></span></div>
+ <div id="hint"><span class="h" id="hintt">拖曳平移・右鍵或 Ctrl＋拖曳旋轉・點街廓看細節<br></span>底圖 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors<span id="owmcr" hidden>・雲圖 © <a href="https://opendata.cwa.gov.tw/" target="_blank" rel="noopener">中央氣象署</a></span><span class="cpr"><br>© 2026 BO TING.Yi. All Rights Reserved. 版權所有，未經授權不得重製使用</span></div>
 </section>
 
 <style>
