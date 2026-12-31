@@ -901,10 +901,10 @@ deckgl=new deck.Deck({parent:$('map'),
 })();
 
 // ── App 版精簡：只留法規推算量體、匯升宝蒔、力行段408地號公辦都更 ──
-const APP_KEEP=new Set(['park','tzc','tp','fe','yy']);   // App 保留：公八公園／浮洲親民公園、慈濟靜思堂、遠東通訊園區、亞東紀念醫院、遠揚加州
+const APP_KEEP=new Set(['park','tzc','tp','fe','yy']);   // App 保留：公八公園／浮洲親民公園、慈濟靜思堂、遠東通訊園區、亞東紀念醫院、遠揚加州；另保留馥華原美、馥華原鄉（依名稱）
 function appTrim(D){
  D.projects=(D.projects||[]).filter(p=>p.name==='匯升宝蒔'||p.name==='力行段408地號公辦都更');
- D.depot=(D.depot||[]).filter(d=>APP_KEEP.has(d.g));D.glows=[];D.xbz=[];D.xbzIn=[];D.t65=[];D.fzb=[];D.sig=[];D.trench=[];D.traTrk=[];
+ D.depot=(D.depot||[]).filter(d=>APP_KEEP.has(d.g)||/^馥華原(美|鄉)/.test(d.n||''));D.glows=[];D.xbz=[];D.xbzIn=[];D.t65=[];D.fzb=[];D.sig=[];D.trench=[];D.traTrk=[];
  if(D.rivers){D.rivers.dk=[];D.rivers.sp=[]}
 }
 if(window.APP){
