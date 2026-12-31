@@ -242,7 +242,7 @@ button,input,select{font:inherit;color:inherit}
   <li>底圖與計畫區外現況建物：OpenStreetMap（2026 年 12 月擷取，© OpenStreetMap contributors，ODbL）。樓層優先採用國土測繪圖資服務雲「樓層數（參考用）」圖層（依建物登記樓層數，2026 年 12 月擷取），其次為 OSM 標註；建物高度一律以每層 3 公尺計。兩者都沒有樓層的建物以約 10 公尺示意，不代表實際高度。</li>
   <li>泰山板橋輕軌：全長約 10.38 公里、14 站，目前仍在可行性研究階段，尚未核定。浮洲段依細部計畫書「泰板輕軌行經 2-4 號道路（全線）、2-7 號道路（鐵路至 2-4 號道路）」的文字，沿道路用地中心線繪製（實線）；跨越湳仔溝到亞東醫院站、以及往北跨越鐵路的路段沒有公開圖資，以虛線示意。F22 的站位也是示意。</li>
   <li>列車動畫：車頭加 5 節車廂、約 42 公尺長（地圖拉遠時會放大顯示，以免看不到），依示意時刻表在各站停靠；行駛速度約為實際的六倍，只用來呈現路線與街廓的關係，不代表營運班距。</li>
-  <li>已核發建照建案：匯升宝蒔（115板建字第00266號）。基地依地籍圖資（twland）繪製；1135-7、1135-8 兩筆合計 8.5 m² 無圖資。量體依各樓層平面圖（1～11 樓、屋突 1～3 層）的尺寸標註重建，外輪廓含陽台與花台；建築在基地內的精確位置為推估。</li>
+  <li>已核發建照建案：匯升宝蒔（115板建字第00266號）。基地依地籍圖資（twland）繪製；1135-7、1135-8 兩筆合計 8.5 m² 無圖資。量體依各樓層平面圖（1～11 樓、屋突 1～3 層）的尺寸標註重建，外輪廓含陽台與花台；建築外觀與基地配置依建築師 CAD、墨線圖與都審核定本建模，並以 CAD 基地線套合地籍定位。</li>
   <li>推估銷售面積＝容積樓地板 × 銷容比；戶數＝銷售面積 ÷ 每戶坪數。兩個係數都是可調的市場假設。</li>
  </ol>
  <p class="src">主要依據：變更板橋（浮洲地區）細部計畫專案通盤檢討（第一階段）書，112 年 12 月 21 日起實施；變更新北市捷運及鐵路場站周邊地區細部計畫土地使用分區管制要點（第三階段），115 年 5 月 20 日。</p>
@@ -391,6 +391,21 @@ function riverLayers(){if(!D||!D.rivers)return[];const dk=isDark();const hz=TERH
   new deck.SolidPolygonLayer({id:'rdike',data:D.rivers.dk,extruded:true,getPolygon:d=>d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h||7,getFillColor:d=>{const f=fog(d.d);return[...kc.map((v,i)=>Math.round(v+(hz[i]-v)*f)),255]},material:{ambient:.5,diffuse:.55,shininess:8},shadowEnabled:false,updateTriggers:{getFillColor:[dk,hz.join(),hk]}})]}
 function riverGlints(t){if(!D||!D.rivers||SKY.n>.5||(WXON()&&WX.E.rain>0))return[];
  return[new deck.ScatterplotLayer({id:'rglint',data:D.rivers.sp,getPosition:d=>[d[0],d[1],-1],getRadius:4,radiusUnits:'meters',radiusMinPixels:1,radiusMaxPixels:3,getFillColor:d=>{const a=Math.pow(Math.max(0,Math.sin(t*1.7+d[2]*3)),12);return[255,252,235,Math.round(a*220)]},parameters:{depthMask:false},updateTriggers:{getFillColor:t}})]}
+/* 匯升宝蒔 外觀＋一樓基地全平面（浮洲專用版）。需先載入 deck.gl 8.9，資料檔 huisheng.json 或 huisheng-lite.json */
+const HS={sh:1,d:null,m:null,g:null};
+function hsMesh(b64,q,col,pal,one){const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);const v=new Int16Array(u.buffer),n=v.length/3,P=new Float32Array(v.length),N=new Float32Array(v.length),C=new Float32Array(v.length);
+ for(let i=0;i<v.length;i++)P[i]=v[i]*q;
+ for(let t=0;t<n/3;t++){const o=t*9,ax=P[o+3]-P[o],ay=P[o+4]-P[o+1],az=P[o+5]-P[o+2],bx=P[o+6]-P[o],by=P[o+7]-P[o+1],bz=P[o+8]-P[o+2];let x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;const l=Math.hypot(x,y,z)||1,c=one||pal[col.charCodeAt(t)];x/=l;y/=l;z/=l;
+  for(let j=0;j<9;j+=3){N[o+j]=x;N[o+j+1]=y;N[o+j+2]=z;C[o+j]=c[0]/255;C[o+j+1]=c[1]/255;C[o+j+2]=c[2]/255}}
+ return{attributes:{positions:{value:P,size:3},normals:{value:N,size:3},colors:{value:C,size:3},texCoords:{value:new Float32Array(n*2),size:2}}}}
+async function hsLoad(url,pr){const r=await fetch(url);if(!r.ok)throw new Error(url);const d=await r.json();HS.d=d;HS.m=hsMesh(d.pos,d.q,atob(d.col),d.pal);HS.g=d.gn?hsMesh(d.gpos,d.q,null,null,d.gcol):null;HS.pr=pr;
+ if(pr){pr._t=d.top;pr._xy=[121.4460525,24.9986915]}   /* 名稱標示放在建築正上方 */
+ return d}
+/* dk：深色（夜間）模式；dim：選取其他物件時變淡 */
+function hsLayers(dk,dim){if(!HS.m)return[];const k=dk?[112,120,140]:[255,255,255],b={data:[{pr:HS.pr}],coordinateSystem:deck.COORDINATE_SYSTEM.METER_OFFSETS,coordinateOrigin:[...HS.d.o,0],getPosition:[0,0,0],_useMeshColors:true,updateTriggers:{getColor:[dk,dim]}};
+ return[...(HS.sh?[new deck.SolidPolygonLayer({id:'prjshd',data:HS.d.sh,coordinateSystem:b.coordinateSystem,coordinateOrigin:b.coordinateOrigin,extruded:true,getPolygon:d=>d[0],getElevation:d=>d[1],getFillColor:[0,0,0]})]:[]),   /* 只用來投影，不顯示在畫面上 */
+  new deck.SimpleMeshLayer({...b,id:'prjhs',mesh:HS.m,pickable:true,getColor:[...k,dim?150:255],material:{ambient:.55,diffuse:.55,shininess:12,specularColor:[18,18,18]}}),
+  ...(HS.g?[new deck.SimpleMeshLayer({...b,id:'prjhsg',mesh:HS.g,getColor:[...k,HS.d.gcol[3]],material:{ambient:.6,diffuse:.4},parameters:{depthMask:false}})]:[])]}
 function render(){
  if(!D)return;
  const dk=isDark(),ink=dk?[238,240,242]:[22,24,28],bgc=dk?[17,21,26]:[243,241,234];
@@ -431,7 +446,8 @@ function render(){
   new deck.TextLayer({id:'lrtl',data:LRT.st,getPosition:d=>[...d.c,6],getText:d=>d.n,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:13,getColor:dk?[255,90,180]:[200,0,110],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},getPixelOffset:[12,0],getTextAnchor:'start',getAlignmentBaseline:'center',parameters:{depthTest:false},updateTriggers:{outlineColor:dk}})]:[]),
   ...(S.prj&&D.projects?[
   new deck.PathLayer({id:'prjsite',data:D.projects,getPath:d=>d.site.map(q=>[q[0],q[1],.6]),getColor:[...PRJ_COL,230],getWidth:2,widthUnits:'pixels'}),
-  new deck.SolidPolygonLayer({id:'prj',data:D.projects.flatMap(pr=>pr.parts.map(pt=>({pr,pt}))),extruded:true,pickable:true,getPolygon:d=>d.pt.p.map(q=>[q[0],q[1],d.pt.z]),getElevation:d=>d.pt.h,getFillColor:d=>{const k=d.pt.c||PRJ_COL;return sel==='prj:'+d.pr.name||!sel?[...k,250]:[...k,150]},material:{ambient:.5,diffuse:.6,shininess:40},updateTriggers:{getFillColor:sel}}),
+  ...hsLayers(dk,!!sel&&sel!=='prj:匯升宝蒔'),
+  new deck.SolidPolygonLayer({id:'prj',data:D.projects.filter(p=>!(HS.m&&p.name==='匯升宝蒔')).flatMap(pr=>pr.parts.map(pt=>({pr,pt}))),extruded:true,pickable:true,getPolygon:d=>d.pt.p.map(q=>[q[0],q[1],d.pt.z]),getElevation:d=>d.pt.h,getFillColor:d=>{const k=d.pt.c||PRJ_COL;return sel==='prj:'+d.pr.name||!sel?[...k,250]:[...k,150]},material:{ambient:.5,diffuse:.6,shininess:40},updateTriggers:{getFillColor:sel}}),
   new deck.TextLayer({id:'prjl2',data:D.projects.filter(d=>d.name!=='匯升宝蒔'),getPosition:d=>prjTop(d),getText:d=>d.name,getTextAnchor:'middle',getAlignmentBaseline:'bottom',characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',getSize:12,getColor:[...ink,210],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},parameters:{depthTest:false},updateTriggers:{getColor:dk,outlineColor:dk}}),
    new deck.TextLayer({id:'prjl',data:D.projects.filter(d=>d.name==='匯升宝蒔'),getPosition:d=>prjTop(d),getText:d=>d.name,getTextAnchor:'middle',getAlignmentBaseline:'bottom',characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:14,getColor:dk?[140,200,255]:[20,100,210],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},parameters:{depthTest:false},updateTriggers:{getColor:dk,outlineColor:dk}})]:[]),
   new deck.PolygonLayer({id:'sel',data:sel?D.plots.filter(p=>p.id===sel):[],getPolygon:d=>d.p,filled:false,stroked:true,getLineColor:[224,163,26],getLineWidth:3,lineWidthUnits:'pixels'}),
@@ -568,7 +584,7 @@ function pedLayers(t){const P=pedPrep();if(!P||!(Z>=16.2))return[];const v=VS||{
  for(const w of P.W){const r=w.R;
   // 推進（號誌路口：行人於車道紅燈時才通過）
   if(t>0){const dt=w.lt==null?0:Math.min(Math.max(t-w.lt,0),.5);w.lt=t;let ns=w.cur+w.v*dt;
-   if(w.k!=='r')for(const x of r.x){if(x[2]<0)continue;const a=x[0]-.6;if(w.cur<=a&&ns>a){if(sigState(x[2],t)!==0){ns=a;break}}}
+   if(w.k!=='r')for(const x of r.x){if(x[2]<0)continue;const a=x[0]-1.2;if(w.cur<=a+.05&&ns>a){if(pedStateC(x[2],t)!==2){ns=Math.max(w.cur,a);break}}}
    else if(r.st)for(const x of r.st){const a=x[0]-1.2;if(w.cur<=a+.05&&ns>a){if(sigState(x[1],t)!==2){ns=Math.max(w.cur,a);break}}}
    if(ns>=r.L)ns=r.loop?ns-r.L:(ns-r.L)%r.L;w.cur=ns}
   const q=pedAt(r,w.cur);if(cx!=null&&Math.hypot((q[0]-cx)*PKX,(q[1]-cy)*PKY)>rad)continue;if(++n>420)break;
@@ -598,8 +614,21 @@ function pedLayers(t){const P=pedPrep();if(!P||!(Z>=16.2))return[];const v=VS||{
 // 兩時相、週期65秒：主幹道 綠35 黃3 全紅2；支道 綠20 黃3 全紅2。ph：主幹道＝路口時差o，支道＝o+10
 const SIG_C=65,SIG_MG=35,SIG_Y=3,SIG_AR=2,SIG_NG=20;
 function sigState(ph,t){const minor=ph>=10,o=ph%10,u=((t/SIG_C+o)%1+1)%1*SIG_C;
+
  if(!minor)return u<SIG_MG?2:u<SIG_MG+SIG_Y?1:0;
  const s=SIG_MG+SIG_Y+SIG_AR;return u<s?0:u<s+SIG_NG?2:u<s+SIG_NG+SIG_Y?1:0}
+// 行人號誌：被穿越道路紅燈期間才放行；紅燈開始後 1 秒亮綠人，剩 8 秒閃綠，剩 2 秒轉紅
+function pedState(ph,t){if(sigState(ph,t)!==0)return 0;let el=0,lf=0;
+ for(let d=.5;d<=SIG_C;d+=.5){if(sigState(ph,t-d)!==0)break;el=d}
+ for(let d=.5;d<=SIG_C;d+=.5){if(sigState(ph,t+d)!==0)break;lf=d}
+ if(el<1||lf<2)return 0;return lf>8?2:1}
+let PSC={t:-1,m:new Map()};function pedStateC(ph,t){if(PSC.t!==t){PSC.t=t;PSC.m.clear()}let v=PSC.m.get(ph);if(v===undefined){v=pedState(ph,t);PSC.m.set(ph,v)}return v}
+function psigLayers(t){if(!D||!D.psig||!(Z>=16.2))return[];const pts=[],bl=Math.floor(t*2)%2===0;
+ for(const g of D.psig){const st=pedStateC(g.ph,t);const rOn=st===0,gOn=st===2||(st===1&&bl);
+  pts.push({c:[g.c[0],g.c[1],2.72],col:rOn?[255,45,35]:[60,30,30],on:rOn});pts.push({c:[g.c[0],g.c[1],2.25],col:gOn?[40,230,120]:[25,55,40],on:gOn})}
+ return[new deck.ScatterplotLayer({id:'psigglow',data:pts.filter(d=>d.on),getPosition:d=>d.c,getRadius:.45,radiusUnits:'meters',radiusMinPixels:2,getFillColor:d=>[...d.col,isDark()?140:80],parameters:{depthMask:false}}),
+  new deck.ScatterplotLayer({id:'psiglamp',data:pts,getPosition:d=>d.c,getRadius:.14,radiusUnits:'meters',radiusMinPixels:1,getFillColor:d=>[...d.col,255]})]}
+
 function carStep(ln,t){
  if(ln.lt==null){ln.lt=t;for(const c of ln.cars)c.cur=c.s0;ln.cars.sort((a,b)=>a.cur-b.cur);return}
  const dt=Math.min(Math.max(t-ln.lt,0),.5);ln.lt=t;if(!dt)return;
@@ -919,9 +948,9 @@ function draw(){
  wxOverlay();
  const wxOn=WXON()&&(WX.E.cover>.02||WX.E.thunder);
  const on=(S.anim||wxOn)&&D;
- const TL=t=>[...(S.anim?[...(S.lrt?trainLayers(t):[]),...blueTrains(t),...carLayers(t),...pedLayers(t),...sigLayers(t),...riverGlints(t)]:[...carLayers(0),...pedLayers(0),...sigLayers(0)]),...weatherLayers(t)];
- if(!on){deckgl.setProps({layers:D?[...BASE,...carLayers(0),...pedLayers(0),...sigLayers(0)]:BASE});return}
- if(still.matches){deckgl.setProps({layers:[...BASE,...(S.lrt?trainLayers(LEGS[1].t0-1):[]),...blueTrains(30),...carLayers(0),...pedLayers(0),...sigLayers(0),...weatherLayers(0)]});return}
+ const TL=t=>[...(S.anim?[...(S.lrt?trainLayers(t):[]),...blueTrains(t),...carLayers(t),...pedLayers(t),...sigLayers(t),...psigLayers(t),...riverGlints(t)]:[...carLayers(0),...pedLayers(0),...sigLayers(0),...psigLayers(0)]),...weatherLayers(t)];
+ if(!on){deckgl.setProps({layers:D?[...BASE,...carLayers(0),...pedLayers(0),...sigLayers(0),...psigLayers(0)]:BASE});return}
+ if(still.matches){deckgl.setProps({layers:[...BASE,...(S.lrt?trainLayers(LEGS[1].t0-1):[]),...blueTrains(30),...carLayers(0),...pedLayers(0),...sigLayers(0),...psigLayers(0),...weatherLayers(0)]});return}
  const tick=now=>{deckgl.setProps({layers:[...BASE,...TL((now-t0)/1000)]});raf=requestAnimationFrame(tick)};
  raf=requestAnimationFrame(tick)}
 still.addEventListener('change',draw);
@@ -982,12 +1011,12 @@ new MutationObserver(render).observe(document.documentElement,{attributes:true,a
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);setTimeout(skyUpdate,0);
 deckgl=new deck.Deck({parent:$('map'),
  initialViewState:(IVS0={longitude:innerWidth<820?121.4475:121.4462,latitude:innerWidth<820?25.0032:25.0015,zoom:innerWidth<820?13.85:14.6,pitch:52,bearing:-18,maxPitch:75,minZoom:12,maxZoom:21.5}),
- controller:{touchRotate:true,inertia:300},views:new deck.MapView({repeat:false}),layerFilter:({layer,renderPass})=>renderPass!=='shadow'||(SHADOW_ON&&!SHPAUSE&&/^(obld|depot|vol|prj$)/.test(layer.id)),onViewStateChange:({viewState})=>{Z=viewState.zoom;VS=viewState;navSync();shMove()},
+ controller:{touchRotate:true,inertia:300},views:new deck.MapView({repeat:false}),layerFilter:({layer,renderPass})=>layer.id==='prjshd'?(renderPass==='shadow'&&SHADOW_ON&&!SHPAUSE):renderPass!=='shadow'||(SHADOW_ON&&!SHPAUSE&&/^(obld|depot|vol|prj$)/.test(layer.id)),onViewStateChange:({viewState})=>{Z=viewState.zoom;VS=viewState;navSync();shMove()},
  effects:[LFX],
  getCursor:({isHovering,isDragging})=>isDragging?'grabbing':isHovering?'pointer':'grab',
- getTooltip:({object,layer})=>{if(!object)return null;const ts={fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'};if(layer.id==='prj'){const I=PRJ_INFO[object.pr.name];return{text:`${object.pr.name}\n${I.tip}`,style:ts}}if(layer.id==='depot')return{text:object.n+(object.n.includes('駐車棚')?'\n開放式棚架，約 320 × 110 m':object.n.includes('檢修工廠')?'\n雙跨鋼構廠房＋東側辦公附屬棟':''),style:ts};if(layer.id==='lrts')return{text:`泰山板橋輕軌 ${object.n}\n${object.t}`,style:ts};if(layer.id==='lrt')return{text:'泰山板橋輕軌（規劃中）\n平面段，沿 2-7 號道路與合安路（2-4 號道路）',style:ts};if(layer.id==='lrtd')return{text:'泰山板橋輕軌（規劃中）\n確切路線未公布，此段為示意',style:ts};if(layer.id==='obld')return{text:(object.n||'現況建物')+(object.l?`・${object.l} 層・約 ${Math.round(object.h)} m`+(object.src?'\n'+object.src:object.fs==='n'?'\n樓層：國土測繪中心樓層數圖層':''):`・樓層不明，以約 ${object.h} m 示意`),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}};const p=layer.id==='vol'?object.p:layer.id==='ground'?object:null;if(!p)return null;const c=CALC.get(p.id);
+ getTooltip:({object,layer})=>{if(!object)return null;const ts={fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'};if(layer.id==='prj'||layer.id==='prjhs'){const I=PRJ_INFO[object.pr.name];return{text:`${object.pr.name}\n${I.tip}`,style:ts}}if(layer.id==='depot')return{text:object.n+(object.n.includes('駐車棚')?'\n開放式棚架，約 320 × 110 m':object.n.includes('檢修工廠')?'\n雙跨鋼構廠房＋東側辦公附屬棟':''),style:ts};if(layer.id==='lrts')return{text:`泰山板橋輕軌 ${object.n}\n${object.t}`,style:ts};if(layer.id==='lrt')return{text:'泰山板橋輕軌（規劃中）\n平面段，沿 2-7 號道路與合安路（2-4 號道路）',style:ts};if(layer.id==='lrtd')return{text:'泰山板橋輕軌（規劃中）\n確切路線未公布，此段為示意',style:ts};if(layer.id==='obld')return{text:(object.n||'現況建物')+(object.l?`・${object.l} 層・約 ${Math.round(object.h)} m`+(object.src?'\n'+object.src:object.fs==='n'?'\n樓層：國土測繪中心樓層數圖層':''):`・樓層不明，以約 ${object.h} m 示意`),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}};const p=layer.id==='vol'?object.p:layer.id==='ground'?object:null;if(!p)return null;const c=CALC.get(p.id);
   return{text:(p.n||p.z)+(c&&!c.pub&&!c.exist?`\n${c.floors} 層・容積率 ${fmt(c.far)}%`:''),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}}},
- onClick:({object,layer})=>{if(object&&layer.id==='prj'){sel='prj:'+object.pr.name;info();render();return}const p=object?(layer.id==='vol'?object.p:layer.id==='ground'?object:null):null;sel=p?p.id:null;info();render()}
+ onClick:({object,layer})=>{if(object&&(layer.id==='prj'||layer.id==='prjhs')){sel='prj:'+object.pr.name;info();render();return}const p=object?(layer.id==='vol'?object.p:layer.id==='ground'?object:null):null;sel=p?p.id:null;info();render()}
 });
 
 // 面板字級隨螢幕縮放（最小字 12px × 0.84 ≈ 10px）
@@ -1014,7 +1043,7 @@ function shMove(){clearTimeout(SHT);if(!SHPAUSE){SHPAUSE=true;deckgl&&deckgl.red
 const STRUCT_G=new Set(['viad','tra','hsr','trench','fzb','hdb','hdbm','park']);   // hdb/hdbm：華東便道沿線街景（路面、標線、欄杆、號誌、機車）
 function prjTop(d){if(d._t===undefined){let t=0,sx=0,sy=0,n=0;for(const p of d.parts){t=Math.max(t,p.z+p.h);for(const q of p.p){sx+=q[0];sy+=q[1];n++}}d._t=t;d._xy=n?[sx/n,sy/n]:d.c}return[...d._xy,d._t+6]}
 async function get(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
-Promise.all([get('fuzhou.json'),get('osm.json')]).then(([d,o])=>{D=d;OSM=o;$('load').remove();legend();update()}).catch(e=>{$('load').textContent='圖資載入失敗：'+e.message});
+Promise.all([get('fuzhou.json'),get('osm.json')]).then(([d,o])=>{D=d;OSM=o;$('load').remove();legend();update();hsLoad('huisheng.json',D.projects.find(p=>p.name==='匯升宝蒔')).then(()=>render()).catch(e=>console.warn('匯升宝蒔模型未載入，沿用簡易量體',e))}).catch(e=>{$('load').textContent='圖資載入失敗：'+e.message});
 }
 </script>
 
