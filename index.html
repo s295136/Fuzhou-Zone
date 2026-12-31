@@ -153,7 +153,7 @@ button,input,select{font:inherit;color:inherit}
    <label class="chk"><input type="checkbox" id="wx" checked>天氣效果（雲層、雨、霧、雷電）</label>
    <label class="chk"><input type="checkbox" id="xbz" checked>範圍光暈（新板特區、遠東通訊園區、匯升宝蒔）</label>
    <label class="chk"><input type="checkbox" id="bo" checked>計畫區外現況建物（OSM）</label>
-   <label class="chk"><input type="checkbox" id="bi">計畫區內現況建物（國土測繪中心分棟建物）</label>
+   <label class="chk"><input type="checkbox" id="bi" checked>計畫區內現況建物（國土測繪中心分棟建物）</label>
    <label class="chk"><input type="checkbox" id="prj" checked>建案（已核發建照／都更計畫）</label>
    <label class="chk"><input type="checkbox" id="lrt" checked>泰山板橋輕軌（規劃中）</label>
    <label class="chk"><input type="checkbox" id="anim" checked>動畫（輕軌、藍皮火車、台65車流）</label>
@@ -406,7 +406,7 @@ function hsLayers(dk,dim){if(!HS.m)return[];const k=dk?[112,120,140]:[255,255,25
  return[...(HS.sh?[new deck.SolidPolygonLayer({id:'prjshd',data:HS.d.sh,coordinateSystem:b.coordinateSystem,coordinateOrigin:b.coordinateOrigin,extruded:true,getPolygon:d=>d[0],getElevation:d=>d[1],getFillColor:[0,0,0]})]:[]),   /* 只用來投影，不顯示在畫面上 */
   new deck.SimpleMeshLayer({...b,id:'prjhs',mesh:HS.m,pickable:true,getColor:[...k,dim?150:255],material:{ambient:.55,diffuse:.55,shininess:12,specularColor:[18,18,18]}}),
   ...(HS.g?[new deck.SimpleMeshLayer({...b,id:'prjhsg',mesh:HS.g,getColor:[...k,HS.d.gcol[3]],material:{ambient:.6,diffuse:.4},parameters:{depthMask:false}})]:[])]}
-function render(){
+function render(){HSLBL_ON=false;
  if(!D)return;
  const dk=isDark(),ink=dk?[238,240,242]:[22,24,28],bgc=dk?[17,21,26]:[243,241,234];
  const vols=[];if(S.sim)for(const p of D.plots)for(const s of shapes(p,CALC.get(p.id)))vols.push(s);
@@ -428,7 +428,21 @@ function render(){
   new deck.SolidPolygonLayer({id:'depot',data:(D.depot||[]).filter(d=>!STRUCT_G.has(d.g)&&(!['yy','fe','tp'].includes(d.g)||S.bo)&&(['yy','fe','tp'].includes(d.g)||S.bi||!d.g||['pond','hd','mrt','hs','ntua','rj','cc','jh','es','res','yz','hy','yy'].includes(d.g))),extruded:true,pickable:true,getPolygon:d=>d.hl?[d.p,...d.hl].map(r=>r.map(q=>[q[0],q[1],d.z])):d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,getFillColor:d=>dk?[d.c[0]*.45,d.c[1]*.48,d.c[2]*.55,245]:[...d.c,252],material:{ambient:.52,diffuse:.55,shininess:14},updateTriggers:{getFillColor:dk}}),new deck.SolidPolygonLayer({id:'strd',data:(D.depot||[]).filter(d=>STRUCT_G.has(d.g)),extruded:true,pickable:true,getPolygon:d=>d.hl?[d.p,...d.hl].map(r=>r.map(q=>[q[0],q[1],d.z])):d.p.map(q=>[q[0],q[1],d.z]),getElevation:d=>d.h,getFillColor:d=>dk?(d.mk?[d.c[0]*.78,d.c[1]*.78,d.c[2]*.8,250]:[d.c[0]*.45,d.c[1]*.48,d.c[2]*.55,245]):[...d.c,252],material:{ambient:.52,diffuse:.55,shininess:14},updateTriggers:{getFillColor:dk}}),
   new deck.TextLayer({id:'lmk',data:(D.lmk||[]).filter(d=>d.mrt||S.bo),getPosition:d=>[...d.c,d.z],getText:d=>d.t,characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:d=>d.mrt?15:12,getColor:d=>d.mrt?[40,96,176,255]:ink,outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},billboard:true,updateTriggers:{getColor:dk,outlineColor:dk}}),
   ...(S.xbz&&D.glows?(()=>{const C={blue:dk?[[120,200,255],[90,170,255],[150,215,255]]:[[70,150,245],[60,140,240],[40,120,230]],gold:dk?[[255,205,110],[255,190,90],[255,220,140]]:[[245,170,40],[240,160,30],[220,140,20]],diamond:dk?[[200,235,255],[190,225,255],[235,245,255]]:[[150,205,255],[175,215,255],[120,170,245]]};const L=[];
-   for(const [gi,G] of D.glows.entries()){const c=C[G.col]||C.blue,n=16,st=G.h/n;
+   for(const [gi,G] of D.glows.entries()){
+    if(G.col==='hs'&&G.rg){const R=G.rg,nn=R.length-1,st=G.h/nn;   // 匯升宝蒔：基地四周 65° 仰角向外斜射的白光（約 2 m，底部 50% 透明，越往末端越透明）
+     L.push(new deck.SolidPolygonLayer({id:'glg'+gi,data:Array.from({length:nn},(_,k)=>k),getPolygon:k=>[R[k+1],R[k]].map(r=>r.map(q=>[q[0],q[1],k*st])),extruded:true,getElevation:st,getFillColor:k=>[255,255,255,Math.round(128*Math.pow(1-(k+.5)/nn,2))],material:false,pickable:false,parameters:{depthMask:false}}),
+      new deck.PathLayer({id:'gll'+gi,data:[G.o],getPath:r=>r.map(q=>[q[0],q[1],0.3]),getColor:[255,255,255,230],getWidth:2.5,widthUnits:'pixels'}));
+     // 天空直射屋突的光柱：寬度＝建築上視輪廓，自各屋頂高度起算；放在圖層最後畫，避免被後畫的背景蓋住
+     if(G.bm){const UP=320,o=G.bm[0][0][0];   // 光柱：直立側面一片到底，顏色由下而上線性漸暗（加法混色＝漸透明），沒有水平分層
+      const mesh=(P,k)=>{const pos=[],col=[],nor=[];for(const [r,z0] of P){for(let i=0;i<r.length-1;i++){const a=r[i],b=r[i+1],ax=(a[0]-o[0])*PKX,ay=(a[1]-o[1])*PKY,bx=(b[0]-o[0])*PKX,by=(b[1]-o[1])*PKY,nx=by-ay,ny=-(bx-ax),nl=Math.hypot(nx,ny)||1;
+        const v=[[ax,ay,z0,1],[bx,by,z0,1],[bx,by,z0+UP,0],[ax,ay,z0,1],[bx,by,z0+UP,0],[ax,ay,z0+UP,0]];for(const [x,y,z,w] of v){pos.push(x,y,z);col.push(k[0]*w,k[1]*w,k[2]*w);nor.push(nx/nl,ny/nl,0)}}}
+       return{attributes:{positions:{value:new Float32Array(pos),size:3},colors:{value:new Float32Array(col),size:3},normals:{value:new Float32Array(nor),size:3},texCoords:{value:new Float32Array(pos.length/3*2),size:2}}}};
+      const ml=(id,P,k)=>new deck.SimpleMeshLayer({id,data:[0],mesh:mesh(P,k),coordinateSystem:deck.COORDINATE_SYSTEM.METER_OFFSETS,coordinateOrigin:[o[0],o[1],0],getPosition:[0,0,0],getColor:[255,255,255,255],_useMeshColors:true,material:false,pickable:false,parameters:{depthMask:false,blend:true,blendFunc:[770,1,1,1]}});
+      HSBEAM=[...(G.bs||[]).map(([o_,k,P],i)=>ml('hsbeam'+i,P,o_<-2?[k,k,k]:[k*.95,k*.92,k*1.25])),   // 中心扎實，由內向外穿插虛實
+       
+       new deck.SolidPolygonLayer({id:'hsflare',data:G.bh,getPolygon:([r,z0])=>r.map(q=>[q[0],q[1],z0+.2]),getFillColor:[255,250,240,70],extruded:false,pickable:false,parameters:{depthMask:false}})]}
+     continue}
+    const c=C[G.col]||C.blue,n=16,st=G.h/n;
     L.push(new deck.SolidPolygonLayer({id:'glf'+gi,data:[0],getPolygon:()=>G.o.map(q=>[q[0],q[1],0.15]),getFillColor:[...c[1],dk?46:38],extruded:false,pickable:false,parameters:{depthMask:false}}),
      new deck.SolidPolygonLayer({id:'glg'+gi,data:Array.from({length:n},(_,k)=>k),getPolygon:k=>[G.o,G.i].map(r=>r.map(q=>[q[0],q[1],k*st])),extruded:true,getElevation:st,getFillColor:k=>{const t=k/n,al=Math.round((G.col==='diamond'?(dk?200:175):(dk?170:140))*Math.pow(1-t,G.col==='diamond'?1.3:1.8));if(G.col!=='diamond')return[...c[0],al];const A=dk?[200,240,255]:[120,205,255],B=dk?[235,215,255]:[190,160,255],W=[255,255,255],m=t<.15?t/.15:1;const rgb=A.map((v,i)=>Math.round(t<.15?W[i]*(1-m)+v*m:v*(1-(t-.15)/.85)+B[i]*((t-.15)/.85)));return[...rgb,al]},material:false,pickable:false,parameters:{depthMask:false}}),
      new deck.PathLayer({id:'gll'+gi,data:[G.o],getPath:r=>r.map(q=>[q[0],q[1],0.3]),getColor:[...c[2],225],getWidth:3,widthUnits:'pixels'}),
@@ -449,7 +463,7 @@ function render(){
   ...hsLayers(dk,!!sel&&sel!=='prj:匯升宝蒔'),
   new deck.SolidPolygonLayer({id:'prj',data:D.projects.filter(p=>!(HS.m&&p.name==='匯升宝蒔')).flatMap(pr=>pr.parts.map(pt=>({pr,pt}))),extruded:true,pickable:true,getPolygon:d=>d.pt.p.map(q=>[q[0],q[1],d.pt.z]),getElevation:d=>d.pt.h,getFillColor:d=>{const k=d.pt.c||PRJ_COL;return sel==='prj:'+d.pr.name||!sel?[...k,250]:[...k,150]},material:{ambient:.5,diffuse:.6,shininess:40},updateTriggers:{getFillColor:sel}}),
   new deck.TextLayer({id:'prjl2',data:D.projects.filter(d=>d.name!=='匯升宝蒔'),getPosition:d=>prjTop(d),getText:d=>d.name,getTextAnchor:'middle',getAlignmentBaseline:'bottom',characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',getSize:12,getColor:[...ink,210],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},parameters:{depthTest:false},updateTriggers:{getColor:dk,outlineColor:dk}}),
-   new deck.TextLayer({id:'prjl',data:D.projects.filter(d=>d.name==='匯升宝蒔'),getPosition:d=>prjTop(d),getText:d=>d.name,getTextAnchor:'middle',getAlignmentBaseline:'bottom',characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:14,getColor:dk?[140,200,255]:[20,100,210],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},parameters:{depthTest:false},updateTriggers:{getColor:dk,outlineColor:dk}})]:[]),
+   (HSLBL_ON=true,null)]:[]),
   new deck.PolygonLayer({id:'sel',data:sel?D.plots.filter(p=>p.id===sel):[],getPolygon:d=>d.p,filled:false,stroked:true,getLineColor:[224,163,26],getLineWidth:3,lineWidthUnits:'pixels'}),
   new deck.ScatterplotLayer({id:'st',data:Object.entries(D.stations),getPosition:d=>d[1],getRadius:7,radiusUnits:'pixels',getFillColor:[224,163,26],getLineColor:bgc,stroked:true,lineWidthMinPixels:2}),
   new deck.TextLayer({id:'stl',data:Object.entries(D.stations),getPosition:d=>[...d[1],95],getText:d=>d[0],characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:15,getColor:ink,outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},getPixelOffset:[0,-16],billboard:true,updateTriggers:{getColor:dk,outlineColor:dk}}),
@@ -943,15 +957,17 @@ function osmTileLayer(){const dk=isDark();
   renderSubLayers:p=>{const b=p.tile.bbox;return new deck.BitmapLayer(p,{data:null,image:p.data,bounds:[[b.west,b.south,1.2],[b.west,b.north,1.2],[b.east,b.north,1.2],[b.east,b.south,1.2]],desaturate:dk?.6:.2,tintColor:dk?[115,125,145]:[255,255,255],parameters:{depthTest:true,depthMask:false}})},
   updateTriggers:{renderSubLayers:dk}})}
 function withOsm(L){const i=L.findIndex(l=>l&&l.id==='terrain');const T=osmTileLayer();if(i<0)return[T,...L];const M=L.slice();M.splice(i+1,0,T);return M}
+let HSBEAM=[],HSLBL_ON=false;const HSNEAR=()=>Z>=17.6;
+function hsTail(a){const dk=isDark(),bgc=dk?[17,21,26]:[243,241,234];const out=S.xbz&&HSBEAM.length?[...a,...HSBEAM]:a;if(!HSLBL_ON||!D)return out;return[...out,new deck.TextLayer({id:'prjl',data:D.projects.filter(d=>d.name==='匯升宝蒔'),getPosition:d=>{const p=prjTop(d);return[p[0],p[1],HSNEAR()?p[2]:p[2]+(S.xbz&&HSBEAM.length?330:0)]},getText:d=>d.name,getTextAnchor:'middle',getAlignmentBaseline:'bottom',characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:14,getColor:dk?[140,200,255]:[20,100,210],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},parameters:{depthTest:false},updateTriggers:{getPosition:[HSNEAR(),S.xbz],getColor:dk,outlineColor:dk}})]}
 function draw(){
  cancelAnimationFrame(raf);
  wxOverlay();
  const wxOn=WXON()&&(WX.E.cover>.02||WX.E.thunder);
  const on=(S.anim||wxOn)&&D;
  const TL=t=>[...(S.anim?[...(S.lrt?trainLayers(t):[]),...blueTrains(t),...carLayers(t),...pedLayers(t),...sigLayers(t),...psigLayers(t),...riverGlints(t)]:[...carLayers(0),...pedLayers(0),...sigLayers(0),...psigLayers(0)]),...weatherLayers(t)];
- if(!on){deckgl.setProps({layers:D?[...BASE,...carLayers(0),...pedLayers(0),...sigLayers(0),...psigLayers(0)]:BASE});return}
- if(still.matches){deckgl.setProps({layers:[...BASE,...(S.lrt?trainLayers(LEGS[1].t0-1):[]),...blueTrains(30),...carLayers(0),...pedLayers(0),...sigLayers(0),...psigLayers(0),...weatherLayers(0)]});return}
- const tick=now=>{deckgl.setProps({layers:[...BASE,...TL((now-t0)/1000)]});raf=requestAnimationFrame(tick)};
+ if(!on){deckgl.setProps({layers:hsTail(D?[...BASE,...carLayers(0),...pedLayers(0),...sigLayers(0),...psigLayers(0)]:BASE)});return}
+ if(still.matches){deckgl.setProps({layers:hsTail([...BASE,...(S.lrt?trainLayers(LEGS[1].t0-1):[]),...blueTrains(30),...carLayers(0),...pedLayers(0),...sigLayers(0),...psigLayers(0),...weatherLayers(0)])});return}
+ const tick=now=>{deckgl.setProps({layers:hsTail([...BASE,...TL((now-t0)/1000)])});raf=requestAnimationFrame(tick)};
  raf=requestAnimationFrame(tick)}
 still.addEventListener('change',draw);
 function stats(){
@@ -1011,7 +1027,7 @@ new MutationObserver(render).observe(document.documentElement,{attributes:true,a
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);setTimeout(skyUpdate,0);
 deckgl=new deck.Deck({parent:$('map'),
  initialViewState:(IVS0={longitude:innerWidth<820?121.4475:121.4462,latitude:innerWidth<820?25.0032:25.0015,zoom:innerWidth<820?13.85:14.6,pitch:52,bearing:-18,maxPitch:75,minZoom:12,maxZoom:21.5}),
- controller:{touchRotate:true,inertia:300},views:new deck.MapView({repeat:false}),layerFilter:({layer,renderPass})=>layer.id==='prjshd'?(renderPass==='shadow'&&SHADOW_ON&&!SHPAUSE):renderPass!=='shadow'||(SHADOW_ON&&!SHPAUSE&&/^(obld|depot|vol|prj$)/.test(layer.id)),onViewStateChange:({viewState})=>{Z=viewState.zoom;VS=viewState;navSync();shMove()},
+ controller:{touchRotate:true,inertia:300},views:new deck.MapView({repeat:false}),layerFilter:({layer,renderPass})=>layer.id==='prjshd'?(renderPass==='shadow'&&SHADOW_ON&&!SHPAUSE):renderPass!=='shadow'||(SHADOW_ON&&!SHPAUSE&&/^(obld|depot|vol|prj$)/.test(layer.id)),onViewStateChange:({viewState})=>{const n0=HSNEAR();Z=viewState.zoom;if(n0!==HSNEAR()&&D&&HSLBL_ON)setTimeout(draw,0);VS=viewState;navSync();shMove()},
  effects:[LFX],
  getCursor:({isHovering,isDragging})=>isDragging?'grabbing':isHovering?'pointer':'grab',
  getTooltip:({object,layer})=>{if(!object)return null;const ts={fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'};if(layer.id==='prj'||layer.id==='prjhs'){const I=PRJ_INFO[object.pr.name];return{text:`${object.pr.name}\n${I.tip}`,style:ts}}if(layer.id==='depot')return{text:object.n+(object.n.includes('駐車棚')?'\n開放式棚架，約 320 × 110 m':object.n.includes('檢修工廠')?'\n雙跨鋼構廠房＋東側辦公附屬棟':''),style:ts};if(layer.id==='lrts')return{text:`泰山板橋輕軌 ${object.n}\n${object.t}`,style:ts};if(layer.id==='lrt')return{text:'泰山板橋輕軌（規劃中）\n平面段，沿 2-7 號道路與合安路（2-4 號道路）',style:ts};if(layer.id==='lrtd')return{text:'泰山板橋輕軌（規劃中）\n確切路線未公布，此段為示意',style:ts};if(layer.id==='obld')return{text:(object.n||'現況建物')+(object.l?`・${object.l} 層・約 ${Math.round(object.h)} m`+(object.src?'\n'+object.src:object.fs==='n'?'\n樓層：國土測繪中心樓層數圖層':''):`・樓層不明，以約 ${object.h} m 示意`),style:{fontFamily:'"Noto Sans TC",sans-serif',fontSize:'13px',borderRadius:'8px',padding:'6px 9px'}};const p=layer.id==='vol'?object.p:layer.id==='ground'?object:null;if(!p)return null;const c=CALC.get(p.id);

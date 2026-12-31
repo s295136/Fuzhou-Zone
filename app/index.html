@@ -1044,7 +1044,7 @@ if(window.APP){
  document.querySelectorAll('#navbar .md button[data-m]').forEach(b=>b.addEventListener('click',()=>{NAV.mode=b.dataset.m;document.querySelectorAll('#navbar .md button[data-m]').forEach(x=>x.classList.toggle('on',x===b));NAV.r=null;$('nvt1').textContent='規劃路線中…';navRoute()}));
 }
 const DATA=window.APP_DATA||'';
-function prjTop(d){if(d._t===undefined){let t=0,sx=0,sy=0,n=0;for(const p of d.parts){t=Math.max(t,p.z+p.h);for(const q of p.p){sx+=q[0];sy+=q[1];n++}}d._t=t;d._xy=n?[sx/n,sy/n]:d.c}return[...d._xy,d._t+6]}
+function prjTop(d){if(d._t===undefined){let t=0,sx=0,sy=0,n=0;for(const p of d.parts){t=Math.max(t,p.z+p.h);for(const q of p.p){sx+=q[0];sy+=q[1];n++}}d._t=t;d._xy=n?[sx/n,sy/n]:d.c}return[...d._xy,d._t+(d.name==='匯升宝蒔'?95:6)]}   // 匯升宝蒔名稱懸浮在天空（光柱中段）
 async function get(u){const r=await fetch(u);if(!r.ok)throw new Error(u);return r.json()}
 Promise.all([get(DATA+'fuzhou.json'),get(DATA+'osm.json')]).then(([d,o])=>{D=d;if(window.APP)appTrim(D);OSM=o;$('load').remove();if(window.splashDone)splashDone();legend();update();hsLoad('../huisheng-lite.json',D.projects.find(p=>p.name==='匯升宝蒔')).then(()=>render()).catch(e=>console.warn('匯升宝蒔模型未載入，沿用簡易量體',e))}).catch(e=>{$('load').textContent='圖資載入失敗：'+e.message});
 }
