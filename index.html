@@ -969,7 +969,7 @@ function osmTileLayer(){const dk=isDark();
   renderSubLayers:p=>{const b=p.tile.bbox;return new deck.BitmapLayer(p,{data:null,image:p.data,bounds:[[b.west,b.south,1.2],[b.west,b.north,1.2],[b.east,b.north,1.2],[b.east,b.south,1.2]],desaturate:dk?.6:.2,tintColor:dk?[115,125,145]:[255,255,255],parameters:{depthTest:true,depthMask:false}})},
   updateTriggers:{renderSubLayers:dk}})}
 function withOsm(L){const i=L.findIndex(l=>l&&l.id==='terrain');const T=osmTileLayer();if(i<0)return[T,...L];const M=L.slice();M.splice(i+1,0,T);return M}
-let HSBEAM=[],HSB=null,HSLBL_ON=false,BEAMS=1,BEAMD=0;const beamM=k=>{const z0=HSB?HSB.z0:0,U=HSB?HSB.UP:320;return BEAMD?[1,0,0,0,0,1,0,0,0,0,1,0,0,0,(1-k)*U*1.05,1]:[1,0,0,0,0,1,0,0,0,0,k,0,0,0,z0*(1-k),1]};const HSNEAR=()=>Z>=17.6;
+let HSBEAM=[],HSB=null,HSLBL_ON=false,BEAMS=1,BEAMD=0;const beamM=k=>{const z0=HSB?HSB.z0:0,U=HSB?HSB.UP:320;return BEAMD?[1,0,0,0,0,1,0,0,0,0,k,0,0,0,(z0+U)*(1-k),1]:[1,0,0,0,0,1,0,0,0,0,k,0,0,0,z0*(1-k),1]};const HSNEAR=()=>Z>=17.6;
 function hsTail(a){const dk=isDark(),bgc=dk?[17,21,26]:[243,241,234];const out=S.xbz&&HSBEAM.length?[...a,...(BEAMS>=1?HSBEAM:BEAMS<=.003?HSBEAM.filter(l=>!l.id.startsWith('hsbeam')):HSBEAM.map(l=>l.id.startsWith('hsbeam')?l.clone({getTransformMatrix:beamM(BEAMS),updateTriggers:{getTransformMatrix:BEAMS}}):l))]:a;if(!HSLBL_ON||!D)return out;return[...out,new deck.TextLayer({id:'prjl',data:D.projects.filter(d=>d.name==='匯升宝蒔'),getPosition:d=>{const p=prjTop(d);return[p[0],p[1],HSNEAR()?p[2]:p[2]+(S.xbz&&HSBEAM.length?330:0)]},getText:d=>d.name,getTextAnchor:'middle',getAlignmentBaseline:'bottom',characterSet:'auto',fontFamily:'"Noto Sans TC",sans-serif',fontWeight:700,getSize:14,getColor:dk?[140,200,255]:[20,100,210],outlineWidth:3,outlineColor:[...bgc,255],fontSettings:{sdf:true},parameters:{depthTest:false},updateTriggers:{getPosition:[HSNEAR(),S.xbz],getColor:dk,outlineColor:dk}})]}
 // ── 呼叫閃電：雲中閃爍 → 先導由高空下行 → 接上匯升宝蒔屋頂光束 → 回擊主閃＋光束由上而下灌亮 ──
 const CALL={req:null,bolt:null,aim:false,actx:null};
@@ -984,7 +984,7 @@ function mkCloudFlicker(cx,cy,cz){const out=[];let t=0;for(let k=0;k<5;k++){cons
   const dur=.06+Math.random()*.1;out.push({t0:t,dur,paths,c:[(x0+p1[0])/2,(y0+p1[1])/2,z0]});t+=dur+.05+Math.random()*.16}
  return{list:out,end:t}}
 function cutPath(p,f){const n=(p.length-1)*f,k=Math.floor(n),r=n-k;const o=p.slice(0,k+1);if(k<p.length-1){const a=p[k],b=p[k+1];o.push([a[0]+(b[0]-a[0])*r,a[1]+(b[1]-a[1])*r,a[2]+(b[2]-a[2])*r])}return o}
-function zapTarget(){if(HSB)return{hs:1,p:[HSB.c[0],HSB.c[1],HSB.z0+1.5]};let c=null;try{const vp=deckgl.getViewports()[0];c=[vp.longitude,vp.latitude]}catch(e){}if(!c||!D)return null;
+function zapTarget(){if(HSB)return{hs:1,p:[HSB.c[0],HSB.c[1],HSB.z0+HSB.UP]};let c=null;try{const vp=deckgl.getViewports()[0];c=[vp.longitude,vp.latitude]}catch(e){}if(!c||!D)return null;
  const K=Math.cos(25*Math.PI/180)*111320,KY2=110574,R=420;const cand=[];
  const add=(x,y,z)=>{const d=Math.hypot((x-c[0])*K,(y-c[1])*KY2);if(d<R&&z>8)cand.push([x,y,z,d])};
  for(const g of D.lmk||[])if(g.c)add(g.c[0],g.c[1],g.z||0);
@@ -1003,7 +1003,7 @@ function callLayers(t){
   CALL.bolt={t,hs:!!q.hs,p:q.p,cz,ic,T1,T2,b:mkBolt(x,y,z,cz)};CALL.req=null;thunder(CALL.dist,T2)}
  const fl=$('wxflash');if(!CALL.bolt)return[];const B=CALL.bolt,a=t-B.t,dk=isDark(),out=[];
  const END=B.T2+(B.hs?2.6:1.4);const RT=.8,ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
- if(B.hs){BEAMD=a>=B.T2?1:0;BEAMS=a<B.T2?1-ease(a/RT):a<B.T2+.35?0:ease((a-B.T2-.35)/1.4)}
+ if(B.hs){BEAMD=a>=B.T2?1:0;BEAMS=a<B.T2?1-ease(a/RT):a<B.T2+.3?0:Math.min(1,Math.pow((a-B.T2-.3)/1.6,1.15))}
  if(a>END){CALL.bolt=null;BEAMS=1;BEAMD=0;if(fl)fl.style.opacity=0;setTimeout(draw,0);return[]}
  const PL=(id,data,col,w)=>new deck.PathLayer({id,data,getPath:d=>d,getColor:col,getWidth:w,widthUnits:'pixels',parameters:{depthTest:false,depthMask:false}});
  let fo=0;
@@ -1022,9 +1022,9 @@ function callLayers(t){
   if(u<.6&&WXON())WX.bolt={t:t-(on?.03:.3),paths:[]};
   // 4 光束先收掉；雷擊屋頂後，光束由屋頂往上重新點亮
   if(B.hs&&HSB){const z0=HSB.z0,g=Math.max(0,1-u/1.6);
-   out.push(new deck.ScatterplotLayer({id:'hsroof',data:[[HSB.c[0],HSB.c[1],z0+.5]],getPosition:d=>d,getRadius:12+u*55,radiusUnits:'meters',getFillColor:[225,205,255,Math.round(170*g)],stroked:false,parameters:{depthTest:false,depthMask:false}}),
-    new deck.ScatterplotLayer({id:'hsroofc',data:[[HSB.c[0],HSB.c[1],z0+1]],getPosition:d=>d,getRadius:6,radiusUnits:'meters',getFillColor:[255,255,255,Math.round(230*Math.max(0,1-u/.6))],stroked:false,parameters:{depthTest:false,depthMask:false}}));
-   if(BEAMD&&BEAMS>0&&BEAMS<1){const zb=z0+(1-BEAMS)*HSB.UP*1.05;out.push(new deck.ScatterplotLayer({id:'hstip',data:[[HSB.c[0],HSB.c[1],zb]],getPosition:d=>d,getRadius:11,radiusUnits:'meters',billboard:true,getFillColor:[245,235,255,120],stroked:false,parameters:{depthTest:false,depthMask:false,blend:true,blendFunc:[770,1,0,1]}}),new deck.ScatterplotLayer({id:'hstip2',data:[[HSB.c[0],HSB.c[1],zb]],getPosition:d=>d,getRadius:22,radiusUnits:'meters',billboard:true,getFillColor:[190,160,255,40],stroked:false,parameters:{depthTest:false,depthMask:false,blend:true,blendFunc:[770,1,0,1]}}))}
+   out.push(new deck.ScatterplotLayer({id:'hsroof',data:[B.p],getPosition:d=>d,billboard:true,getRadius:8+u*22,radiusUnits:'meters',getFillColor:[225,205,255,Math.round(120*g)],stroked:false,parameters:{depthTest:false,depthMask:false}}),
+    new deck.ScatterplotLayer({id:'hsroofc',data:[B.p],getPosition:d=>d,billboard:true,getRadius:6,radiusUnits:'meters',getFillColor:[255,255,255,Math.round(230*Math.max(0,1-u/.6))],stroked:false,parameters:{depthTest:false,depthMask:false}}));
+   if(BEAMD&&BEAMS>0&&BEAMS<1){const zb=z0+HSB.UP*(1-BEAMS);out.push(new deck.ScatterplotLayer({id:'hstip',data:[[HSB.c[0],HSB.c[1],zb]],getPosition:d=>d,getRadius:11,radiusUnits:'meters',billboard:true,getFillColor:[245,235,255,120],stroked:false,parameters:{depthTest:false,depthMask:false,blend:true,blendFunc:[770,1,0,1]}}),new deck.ScatterplotLayer({id:'hstip2',data:[[HSB.c[0],HSB.c[1],zb]],getPosition:d=>d,getRadius:22,radiusUnits:'meters',billboard:true,getFillColor:[190,160,255,40],stroked:false,parameters:{depthTest:false,depthMask:false,blend:true,blendFunc:[770,1,0,1]}}))}
    if(u>.35&&BEAMS>0){const k=Math.max(0,1-(u-.35)/2.2),M=beamM(BEAMS);out.push(HSB.fl.clone({id:'hsfl_a',opacity:.9*k,getTransformMatrix:M,updateTriggers:{getTransformMatrix:BEAMS}}),HSB.flg.clone({id:'hsflg_a',opacity:.6*k,getTransformMatrix:M,updateTriggers:{getTransformMatrix:BEAMS}}))}}
   else if(u<1.4){const g=1-u/1.4;out.push(new deck.ScatterplotLayer({id:'callhit',data:[B.p],getPosition:d=>d,getRadius:6+u*40,radiusUnits:'meters',getFillColor:[200,210,255,Math.round(150*g)],stroked:false,parameters:{depthTest:false,depthMask:false}}))}}
  if(fl)fl.style.opacity=fo.toFixed(3);
